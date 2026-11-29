@@ -2,6 +2,7 @@
 //   node social/event_post.mjs social/events/<file>.json [outDir]
 // The JSON holds: kicker, title, sub, rows [[heading, line]], verdict, caption, name.
 // Write only what public reporting supports; say "typically" for cover that varies by policy.
+// House style: lead with how insurance helps (recovery, resilience, enabling risk-taking), not with what it won't pay.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -18,7 +19,7 @@ const rows = spec.rows.map(([n, m]) => `<div class="row" style="padding:16px 0">
     <div class="meta" style="font-size:25px;line-height:1.3">${esc(m)}</div></div></div>`).join('');
 const html = page(`<div class="kicker">${esc(spec.kicker)}</div><h1 style="font-size:58px">${esc(spec.title)}</h1>
     <div class="sub" style="font-size:28px">${esc(spec.sub)}</div>
-    <div class="body" style="margin-top:28px"><div style="font-size:24px;color:#9fb0bd;text-transform:uppercase;letter-spacing:.1em">${esc(spec.rowsTitle || 'Where insurance would feel it')}</div>${rows}
+    <div class="body" style="margin-top:28px"><div style="font-size:24px;color:#9fb0bd;text-transform:uppercase;letter-spacing:.1em">${esc(spec.rowsTitle || 'How insurance helps')}</div>${rows}
     <div style="margin-top:auto;background:#17303f;border-left:6px solid #f0a35b;padding:20px 24px;font-size:27px;line-height:1.35">${esc(spec.verdict)}</div></div>`);
 
 fs.mkdirSync(OUT, { recursive: true });

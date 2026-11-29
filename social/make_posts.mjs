@@ -164,6 +164,8 @@ async function main() {
     const [events, lit, perf, cy, mar] = await Promise.all([get('events?limit=120'), get('securities-cases?kind=sca&limit=100'), get('performance'),
         get('cyber').catch(() => null), get('marine').catch(() => null)]);
     const posts = [catPost(events), cyberPost(cy), marinePost(mar), suitsPost(lit), resultsPost(perf)].filter(Boolean);
+    // Instagram allows at most 5 hashtags per post (since Dec 2025): keep the first five of each caption
+    for (const p of posts) { let n = 0; p.caption = p.caption.replace(/\s*#\w+/g, (m) => (++n <= 5 ? m : '')); }
     fs.mkdirSync(OUT, { recursive: true });
     const { chromium } = await import('playwright');
     const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
