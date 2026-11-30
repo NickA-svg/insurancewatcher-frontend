@@ -15,6 +15,17 @@ const PERIODS = [[90, "90 days"], [365, "12 months"], [0, "All"]];
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const curSym = (c) => ({ USD: '$', EUR: '€', GBP: '£' }[c] || (c ? c + ' ' : '$'));
 const bn = (v) => (v >= 10e9 ? (v / 1e9).toFixed(0) : (v / 1e9).toFixed(1));
+// Latest industry range from an event's estimates (oldest first): the last four named estimates, in the currency of the
+// most recent one only, ignoring figures below a quarter of the largest (usually partial or misread).
+const latestRange = (estimates) => {
+    const named = (estimates || []).filter((e) => e.estimator).slice(-4);
+    if (!named.length) return null;
+    const currency = named[named.length - 1].currency;
+    const same = named.filter((e) => e.currency === currency);
+    const top = Math.max(...same.map((e) => e.high));
+    const kept = same.filter((e) => e.high >= 0.25 * top);
+    return { lo: Math.min(...kept.map((e) => e.low)), hi: Math.max(...kept.map((e) => e.high)), currency };
+};
 const range = (lo, hi, c) => (lo === null || lo === undefined ? null : lo === hi ? `${curSym(c)}${bn(lo)}bn` : `${curSym(c)}${bn(lo)}–${bn(hi)}bn`);
 
 function AlertDot({ alert }) {
@@ -39,11 +50,7 @@ function EventDetail({ slug, preloaded, full = false }) {
     if (err) return <Alert severity="warning" sx={{ mt: 1 }}>This event couldn't load.</Alert>;
     if (!ev) return <div className="loader-div"><CircularProgress size={26} color="secondary" /></div>;
     const est = ev.estimates || [];
-    const named = est.filter((e) => e.estimator).slice(-4);
-                const topHigh = named.length ? Math.max(...named.map((e) => e.high)) : 0;
-                const latest = named.filter((e) => e.high >= 0.25 * topHigh);
-    const lo = latest.length ? Math.min(...latest.map((e) => e.low)) : null;
-    const hi = latest.length ? Math.max(...latest.map((e) => e.high)) : null;
+    const lr = latestRange(est);
     const share = () => {
         const url = `${window.location.origin}/cat-monitor/${ev.slug}/`;
         (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
@@ -53,7 +60,7 @@ function EventDetail({ slug, preloaded, full = false }) {
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1, sm: 4 }} sx={{ mb: 2 }}>
                 <Box><Typography variant="caption" color="text.secondary">Dates</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{fmtDate(ev.start_date)}{ev.end_date && ev.end_date !== ev.start_date ? ` – ${fmtDate(ev.end_date)}` : ''}</Typography></Box>
                 {ev.severity && <Box><Typography variant="caption" color="text.secondary">Severity</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{ev.severity}</Typography></Box>}
-                {lo !== null && <Box><Typography variant="caption" color="text.secondary">Latest industry estimates</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{range(lo, hi, latest[0].currency)}</Typography></Box>}
+                {lr && <Box><Typography variant="caption" color="text.secondary">Latest industry estimates</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{range(lr.lo, lr.hi, lr.currency)}</Typography></Box>}
                 <Box sx={{ flexGrow: 1 }} />
                 {!full && <Button size="small" {...linkProps(`/cat-monitor/${ev.slug}/`)}>Event page</Button>}
                 <Button size="small" startIcon={<LinkIcon />} onClick={share}>{copied ? 'Link copied' : 'Copy link'}</Button>
@@ -217,10 +224,8 @@ function EventPage({ slug }) {
     }, [slug]);
     React.useEffect(() => {
         if (!ev) return;
-        const est = (ev.estimates || []).filter((x) => x.estimator).slice(-4);
-        const top = est.length ? Math.max(...est.map((x) => x.high)) : 0;
-        const latest = est.filter((x) => x.high >= 0.25 * top);
-        const rng = latest.length ? range(Math.min(...latest.map((x) => x.low)), Math.max(...latest.map((x) => x.high)), latest[0].currency) : null;
+        const lr = latestRange(ev.estimates);
+        const rng = lr ? range(lr.lo, lr.hi, lr.currency) : null;
         setPageMeta(`${ev.label}: insured loss estimates & market news · InsuranceWatcher`,
             `${ev.label} (${fmtDate(ev.start_date)})${rng ? `: industry insured loss estimates ${rng}` : ''}. How estimates developed, and the market headlines that followed.`);
     }, [ev]);

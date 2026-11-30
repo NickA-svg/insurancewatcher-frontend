@@ -12,9 +12,13 @@ export default function EstimateChart({ estimates, height = 240 }) {
         return () => ro.disconnect();
     }, []);
     if (!estimates || !estimates.length) return null;
-    const pts = estimates.map((e) => ({ ...e, t: +new Date(e.published + 'T00:00:00'), lo: e.low / 1e9, hi: e.high / 1e9 }));
-    const cur = pts[0].currency === 'USD' ? '$' : pts[0].currency === 'EUR' ? '€' : pts[0].currency === 'GBP' ? '£' : pts[0].currency + ' ';
-    const m = { l: 52, r: 12, t: 10, b: 28 };
+    // One axis, one currency: plot the estimates in the currency of the most recent one and list the rest beneath.
+    const code = estimates[estimates.length - 1].currency;
+    const sym = (c) => (c === 'USD' ? '$' : c === 'EUR' ? '€' : c === 'GBP' ? '£' : c + ' ');
+    const cur = sym(code);
+    const others = estimates.filter((e) => e.currency !== code);
+    const pts = estimates.filter((e) => e.currency === code).map((e) => ({ ...e, t: +new Date(e.published + 'T00:00:00'), lo: e.low / 1e9, hi: e.high / 1e9 }));
+    const m = { l: cur.length > 1 ? 70 : 52, r: 12, t: 10, b: 28 };
     const t0 = Math.min(...pts.map((p) => p.t)) - 2 * 864e5, t1 = Math.max(...pts.map((p) => p.t)) + 3 * 864e5;
     const rawMax = Math.max(...pts.map((p) => p.hi));
     const step = rawMax > 40 ? 20 : rawMax > 10 ? 5 : rawMax > 4 ? 1 : 0.5;
@@ -56,6 +60,21 @@ export default function EstimateChart({ estimates, height = 240 }) {
                     <b>{tip.p.lo === tip.p.hi ? fmtV(tip.p.lo) : `${fmtV(tip.p.lo)} – ${fmtV(tip.p.hi)}`}</b>
                     <div style={{ color: '#5b6b78' }}>{tip.p.estimator || 'Market report'} · {new Date(tip.p.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
                     <div style={{ color: '#5b6b78' }}>Click to read at {tip.p.host}</div>
+                </Box>
+            )}
+            {others.length > 0 && (
+                <Box sx={{ fontSize: 12, color: '#5b6b78', mt: 0.5 }}>
+                    Also published in other currencies (not plotted):{' '}
+                    {others.map((e, i) => {
+                        const v = (n) => (n / 1e9 >= 10 ? (n / 1e9).toFixed(0) : (n / 1e9).toFixed(1));
+                        return (
+                            <React.Fragment key={i}>{i > 0 && ' · '}
+                                <a href={e.link} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
+                                    {sym(e.currency)}{v(e.low)}{e.high > e.low ? `–${v(e.high)}` : ''}bn, {e.estimator || e.host}, {new Date(e.published + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                </a>
+                            </React.Fragment>
+                        );
+                    })}
                 </Box>
             )}
         </Box>

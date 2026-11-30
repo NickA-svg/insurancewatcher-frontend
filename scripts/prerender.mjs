@@ -167,10 +167,14 @@ async function main() {
             try {
                 const d = await getJSON(`events/${encodeURIComponent(e.slug)}`);
                 const est = d.estimates || [];
+                // Latest range in the currency of the most recent named estimate only (never AUD and USD in one range).
                 const named = est.filter((x) => x.estimator).slice(-4);
-                const topHigh = named.length ? Math.max(...named.map((x) => x.high)) : 0;
-                const latest = named.filter((x) => x.high >= 0.25 * topHigh);
-                const rng = latest.length ? `${sym(latest[0].currency)}${bn(Math.min(...latest.map((x) => x.low)))}–${bn(Math.max(...latest.map((x) => x.high)))}bn` : null;
+                const cur = named.length ? named[named.length - 1].currency : null;
+                const same = named.filter((x) => x.currency === cur);
+                const topHigh = same.length ? Math.max(...same.map((x) => x.high)) : 0;
+                const latest = same.filter((x) => x.high >= 0.25 * topHigh);
+                const lo = latest.length ? Math.min(...latest.map((x) => x.low)) : 0, hi = latest.length ? Math.max(...latest.map((x) => x.high)) : 0;
+                const rng = latest.length ? `${sym(cur)}${bn(lo)}${hi > lo ? `–${bn(hi)}` : ""}bn` : null;
                 const desc = `${d.label} (${fmtDate(d.start_date)})${rng ? `: industry insured loss estimates ${rng}` : ''}. How estimates developed, and the market headlines that followed.`;
                 const table = est.length ? `<h2>Industry insured loss estimates</h2><table><tr><th>Date</th><th>Estimate</th><th>Source</th></tr>${est.map((x) => `<tr><td>${fmtDate(x.published)}</td><td>${sym(x.currency)}${bn(x.low)}${x.high > x.low ? '–' + bn(x.high) : ''}bn</td><td><a href="${esc(x.link)}" rel="noopener">${esc(x.estimator || host(x.link))}</a></td></tr>`).join('')}</table>` : '';
                 const kind = HAZ_NAME[d.hazard] || 'natural catastrophe';
