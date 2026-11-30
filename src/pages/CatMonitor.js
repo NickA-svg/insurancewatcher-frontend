@@ -6,7 +6,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import LinkIcon from '@mui/icons-material/Link';
 import EstimateChart from '../components/EstimateChart';
 import EventMap from '../components/EventMap';
-import { navigate, setPageMeta } from '../router';
+import { linkProps, setPageMeta } from '../router';
 import "../assets/app.css"
 
 const API = process.env.REACT_APP_API_KEY;
@@ -24,15 +24,18 @@ function AlertDot({ alert }) {
         sx={{ color, borderColor: color, height: 22, '& .MuiChip-label': { px: 1 } }} />;
 }
 
-function EventDetail({ slug }) {
-    const [ev, setEv] = React.useState(null);
+const HAZ_NAME = { TC: 'tropical cyclone', EQ: 'earthquake', FL: 'flood', WF: 'wildfire', WS: 'windstorm', VO: 'volcanic eruption', DR: 'drought' };
+
+function EventDetail({ slug, preloaded, full = false }) {
+    const [ev, setEv] = React.useState(preloaded || null);
     const [err, setErr] = React.useState(false);
     const [copied, setCopied] = React.useState(false);
     React.useEffect(() => {
+        if (preloaded) { setEv(preloaded); return undefined; }
         let cancelled = false;
         fetch(`${API}events/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { if (!cancelled) setEv(d); }).catch(() => !cancelled && setErr(true));
         return () => { cancelled = true; };
-    }, [slug]);
+    }, [slug, preloaded]);
     if (err) return <Alert severity="warning" sx={{ mt: 1 }}>This event couldn't load.</Alert>;
     if (!ev) return <div className="loader-div"><CircularProgress size={26} color="secondary" /></div>;
     const est = ev.estimates || [];
@@ -52,6 +55,7 @@ function EventDetail({ slug }) {
                 {ev.severity && <Box><Typography variant="caption" color="text.secondary">Severity</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{ev.severity}</Typography></Box>}
                 {lo !== null && <Box><Typography variant="caption" color="text.secondary">Latest industry estimates</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{range(lo, hi, latest[0].currency)}</Typography></Box>}
                 <Box sx={{ flexGrow: 1 }} />
+                {!full && <Button size="small" {...linkProps(`/cat-monitor/${ev.slug}/`)}>Event page</Button>}
                 <Button size="small" startIcon={<LinkIcon />} onClick={share}>{copied ? 'Link copied' : 'Copy link'}</Button>
             </Stack>
             {est.length > 0 ? (
@@ -63,8 +67,8 @@ function EventDetail({ slug }) {
             ) : <Typography variant="body2" color="text.secondary">No industry loss estimates published yet.</Typography>}
             {ev.articles && ev.articles.length > 0 && (
                 <Box sx={{ mt: 2 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>Market headlines ({ev.article_count})</Typography>
-                    {ev.articles.slice(0, 10).map((a) => (
+                    <Typography component={full ? 'h2' : 'p'} variant="body2" sx={{ fontWeight: 600, mb: 0.5, fontSize: full ? '1.05rem' : undefined }}>Market headlines ({ev.article_count})</Typography>
+                    {ev.articles.slice(0, full ? 50 : 10).map((a) => (
                         <Box key={a.Link} sx={{ py: 0.75, borderBottom: '1px solid #eef2f4' }}>
                             <Link href={a.Link} target="_blank" rel="noopener noreferrer" underline="hover" color="inherit" sx={{ fontWeight: 500 }}>{a.Title}</Link>
                             <Typography variant="caption" color="text.secondary" component="div">{new URL(a.Link).hostname.replace('www.', '')} · {fmtDate(a.YearMonthDay)}</Typography>
@@ -86,7 +90,7 @@ function EventRow({ e, open, onToggle }) {
                     <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                             <Typography component="h2" sx={{ fontWeight: 600, fontSize: '1.05rem' }}>
-                                <a href={`/cat-monitor/${e.slug}/`} onClick={(ev) => { ev.preventDefault(); onToggle(); }} style={{ color: 'inherit', textDecoration: 'none' }}>{e.label}</a>
+                                <a href={`/cat-monitor/${e.slug}/`} onClick={(ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; ev.preventDefault(); onToggle(); }} style={{ color: 'inherit', textDecoration: 'none' }}>{e.label}</a>
                             </Typography>
                             <AlertDot alert={e.alert} />
                         </Stack>
@@ -103,13 +107,13 @@ function EventRow({ e, open, onToggle }) {
     );
 }
 
-export default function CatMonitor({ slug }) {
+function CatList() {
+    const [open, setOpen] = React.useState(null);
     const [q, setQ] = React.useState("");
     const [debounced, setDebounced] = React.useState("");
     const [hazard, setHazard] = React.useState("");
     const [withEst, setWithEst] = React.useState(false);
     const [events, setEvents] = React.useState(null);
-    const [pinned, setPinned] = React.useState(null);
     const [error, setError] = React.useState(false);
     const [usState, setUsState] = React.useState(null);
     const [period, setPeriod] = React.useState(365);
@@ -117,9 +121,9 @@ export default function CatMonitor({ slug }) {
 
     React.useEffect(() => { const t = setTimeout(() => setDebounced(q), 300); return () => clearTimeout(t); }, [q]);
     React.useEffect(() => {
-        setPageMeta(pinned ? `${pinned.label}: insured loss estimates & market news · InsuranceWatcher` : "Cat Monitor: catastrophe events, insured loss estimates & market news · InsuranceWatcher",
+        setPageMeta("Cat Monitor: catastrophe events, insured loss estimates & market news · InsuranceWatcher",
             "Track global natural catastrophes and the insurance market's response: industry loss estimates over time and linked market headlines.");
-    }, [pinned]);
+    }, []);
     React.useEffect(() => {
         let cancelled = false;
         setError(false);
@@ -130,24 +134,16 @@ export default function CatMonitor({ slug }) {
         fetch(`${API}events?${params}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { if (!cancelled) setEvents(d); }).catch(() => !cancelled && setError(true));
         return () => { cancelled = true; };
     }, [debounced, hazard, withEst]);
-    React.useEffect(() => {
-        if (!slug) { setPinned(null); return; }
-        if (events && events.find((e) => e.slug === slug)) { setPinned(events.find((e) => e.slug === slug)); return; }
-        fetch(`${API}events/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPinned(d)).catch(() => {});
-    }, [slug, events]);
-    React.useEffect(() => {
-        if (slug) setTimeout(() => { const el = document.getElementById(`event-${slug}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
-    }, [slug]);
-
-    const toggle = (s) => navigate(slug === s ? '/cat-monitor/' : `/cat-monitor/${s}/`, { replace: true, scroll: false });
+    // Expanding an event in the list is local state; each event's own URL renders a dedicated page (EventPage),
+    // so search engines see one distinct page per event rather than the whole list again.
+    const toggle = (s) => setOpen((o) => (o === s ? null : s));
     const list = events || [];
-    const showPinnedSeparately = pinned && !list.find((e) => e.slug === pinned.slug);
     const cutoff = period ? new Date(Date.now() - period * 864e5).toISOString().slice(0, 10) : '';
     const mapped = list.filter((e) => String(e.start_date).slice(0, 10) >= cutoff);
     const inState = usState ? new Set(usState.slugs) : null;
     const shownList = inState ? list.filter((e) => inState.has(e.slug)) : list;
     const openFromMap = (s) => {
-        navigate(`/cat-monitor/${s}/`, { replace: true, scroll: false });
+        setOpen(s);
         setTimeout(() => { const el = document.getElementById(`event-${s}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
     };
 
@@ -185,10 +181,9 @@ export default function CatMonitor({ slug }) {
                             ))}
                         </Stack>
                     </Stack>
-                    <EventMap events={mapped} onSelect={openFromMap} selected={slug} stateFilter={usState && usState.abbr} onStateFilter={setUsState} />
+                    <EventMap events={mapped} onSelect={openFromMap} selected={open} stateFilter={usState && usState.abbr} onStateFilter={setUsState} />
                 </Card>
             )}
-            {showPinnedSeparately && <EventRow e={pinned} open onToggle={() => toggle(pinned.slug)} />}
             {error ? <Alert severity="warning">Events couldn't load. Please try again shortly.</Alert>
                 : events === null ? <div className="loader-div"><CircularProgress color="secondary" /></div>
                 : list.length === 0 ? <Alert severity="info">No events match. Try a broader search.</Alert>
@@ -198,8 +193,71 @@ export default function CatMonitor({ slug }) {
                             {shownList.length} event{shownList.length === 1 ? '' : 's'} mapped in {usState.name}{period ? ' in this period' : ''}
                         </Alert>
                     )}
-                    {shownList.map((e) => <EventRow key={e.slug} e={e} open={slug === e.slug} onToggle={() => toggle(e.slug)} />)}
+                    {shownList.map((e) => <EventRow key={e.slug} e={e} open={open === e.slug} onToggle={() => toggle(e.slug)} />)}
                 </>}
         </div>
     );
+}
+
+function EventPage({ slug }) {
+    const [ev, setEv] = React.useState(null);
+    const [err, setErr] = React.useState(false);
+    const [related, setRelated] = React.useState([]);
+    React.useEffect(() => {
+        let cancelled = false;
+        setEv(null); setErr(false); setRelated([]);
+        fetch(`${API}events/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
+            if (cancelled) return;
+            setEv(d);
+            fetch(`${API}events?${new URLSearchParams({ limit: '12', hazard: d.hazard || '' })}`).then((r) => (r.ok ? r.json() : [])).then((l) => {
+                if (!cancelled) setRelated((l || []).filter((x) => x.slug !== d.slug).slice(0, 8));
+            }).catch(() => {});
+        }).catch(() => !cancelled && setErr(true));
+        return () => { cancelled = true; };
+    }, [slug]);
+    React.useEffect(() => {
+        if (!ev) return;
+        const est = (ev.estimates || []).filter((x) => x.estimator).slice(-4);
+        const top = est.length ? Math.max(...est.map((x) => x.high)) : 0;
+        const latest = est.filter((x) => x.high >= 0.25 * top);
+        const rng = latest.length ? range(Math.min(...latest.map((x) => x.low)), Math.max(...latest.map((x) => x.high)), latest[0].currency) : null;
+        setPageMeta(`${ev.label}: insured loss estimates & market news · InsuranceWatcher`,
+            `${ev.label} (${fmtDate(ev.start_date)})${rng ? `: industry insured loss estimates ${rng}` : ''}. How estimates developed, and the market headlines that followed.`);
+    }, [ev]);
+    if (err) return <div className="page"><Alert severity="warning" sx={{ mt: 4 }}>This event couldn't load. <Link {...linkProps('/cat-monitor/')}>Back to Cat Monitor</Link></Alert></div>;
+    if (!ev) return <div className="page"><div className="loader-div"><CircularProgress color="secondary" /></div></div>;
+    const kind = HAZ_NAME[ev.hazard] || 'natural catastrophe';
+    const alertTxt = ev.alert ? `${ev.alert[0].toUpperCase()}${ev.alert.slice(1)} alert` : null;
+    return (
+        <div className="page">
+            <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1 }}>
+                <Link {...linkProps('/cat-monitor/')} underline="hover" sx={{ fontSize: 14 }}>← Cat Monitor</Link>
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1 }}>
+                    <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>{ev.label}</Typography>
+                    <AlertDot alert={ev.alert} />
+                </Stack>
+                <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+                    A {kind} from {fmtDate(ev.start_date)}{ev.countries ? `, affecting ${ev.countries}` : ''}{alertTxt ? ` (${alertTxt.toLowerCase()} from ${ev.source_url && ev.source_url.includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.
+                    {' '}This page tracks the industry insured loss estimates published for it and the re/insurance market headlines that followed.
+                </Typography>
+            </Box>
+            <Card sx={{ p: { xs: 1.75, sm: 2.5 }, mb: 2 }}><EventDetail slug={ev.slug} preloaded={ev} full /></Card>
+            {related.length > 0 && (
+                <Card sx={{ p: { xs: 1.75, sm: 2.5 }, mb: 2 }}>
+                    <Typography component="h2" sx={{ fontWeight: 600, fontSize: '1.05rem', mb: 1 }}>Other {kind} events</Typography>
+                    {related.map((r) => (
+                        <Box key={r.slug} sx={{ py: 0.6, borderBottom: '1px solid #eef2f4' }}>
+                            <Link {...linkProps(`/cat-monitor/${r.slug}/`)} underline="hover" color="inherit" sx={{ fontWeight: 500 }}>{r.label}</Link>
+                            <Typography variant="caption" color="text.secondary" component="div">{fmtDate(r.start_date)}{r.countries ? ` · ${r.countries}` : ''}{r.est_low != null ? ` · ${range(r.est_low, r.est_high, r.est_currency)} latest estimates` : ''}</Typography>
+                        </Box>
+                    ))}
+                    <Button sx={{ mt: 1.5 }} size="small" {...linkProps('/cat-monitor/')}>All events and map</Button>
+                </Card>
+            )}
+        </div>
+    );
+}
+
+export default function CatMonitor({ slug }) {
+    return slug ? <EventPage slug={slug} /> : <CatList />;
 }

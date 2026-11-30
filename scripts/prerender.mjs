@@ -77,12 +77,12 @@ const header = (urlPath) => {
 const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in">InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC. Not financial advice.
 <div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
 
-function page({ urlPath, title, description, body, jsonld }) {
+function page({ urlPath, title, description, body, jsonld, noindex = false }) {
     const url = SITE + urlPath;
     let html = template
         .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
         .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(description)}" />`)
-        .replace('</head>', `<link rel="canonical" href="${url}" />
+        .replace('</head>', `${noindex ? '<meta name="robots" content="noindex,follow" />\n' : ''}<link rel="canonical" href="${url}" />
 <meta property="og:type" content="website" /><meta property="og:site_name" content="InsuranceWatcher" />
 <meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(description)}" />
 <meta property="og:url" content="${url}" /><meta property="og:image" content="${SITE}/og-card.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />
@@ -156,7 +156,13 @@ async function main() {
             body: `<h1>Cat Monitor</h1><p>Global catastrophes and the insurance market's response: how industry loss estimates developed, and the headlines that followed.</p>${staticMap(events.filter((e) => String(e.start_date).slice(0, 10) >= new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)))}<h2>Events</h2><ul>${events.map((e) => `<li><a href="/cat-monitor/${e.slug}/">${esc(e.label)}</a> <small>${fmtDate(e.start_date)}${e.countries ? ' · ' + esc(e.countries) : ''}</small></li>`).join('')}</ul>`,
             jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Cat Monitor', url: `${SITE}/cat-monitor/` } });
         urls.push({ loc: '/cat-monitor/', priority: '0.9', changefreq: 'hourly' });
-        const significant = events.filter((e) => e.article_count >= 3 || e.est_count > 0 || e.alert === 'red');
+        // Every event the list links to gets its own page (otherwise Cloudflare serves the home page, whose canonical
+        // is "/", and Google reports "Alternate page with proper canonical tag"). Events with almost no market coverage
+        // make thin, near-identical pages that Google folds into one another ("Duplicate, Google chose different
+        // canonical"), so those stay reachable but out of the index and the sitemap.
+        const significant = events;
+        const thin = (e) => e.article_count < 3 && !(e.est_count > 0);
+        const HAZ_NAME = { TC: 'tropical cyclone', EQ: 'earthquake', FL: 'flood', WF: 'wildfire', WS: 'windstorm', VO: 'volcanic eruption', DR: 'drought' };
         for (const e of significant) {
             try {
                 const d = await getJSON(`events/${encodeURIComponent(e.slug)}`);
@@ -167,8 +173,12 @@ async function main() {
                 const rng = latest.length ? `${sym(latest[0].currency)}${bn(Math.min(...latest.map((x) => x.low)))}–${bn(Math.max(...latest.map((x) => x.high)))}bn` : null;
                 const desc = `${d.label} (${fmtDate(d.start_date)})${rng ? `: industry insured loss estimates ${rng}` : ''}. How estimates developed, and the market headlines that followed.`;
                 const table = est.length ? `<h2>Industry insured loss estimates</h2><table><tr><th>Date</th><th>Estimate</th><th>Source</th></tr>${est.map((x) => `<tr><td>${fmtDate(x.published)}</td><td>${sym(x.currency)}${bn(x.low)}${x.high > x.low ? '–' + bn(x.high) : ''}bn</td><td><a href="${esc(x.link)}" rel="noopener">${esc(x.estimator || host(x.link))}</a></td></tr>`).join('')}</table>` : '';
-                page({ urlPath: `/cat-monitor/${d.slug}/`, title: `${d.label}: insured loss estimates & market news · InsuranceWatcher`, description: desc,
-                    body: `<h1>${esc(d.label)}</h1><p>${esc(desc)}</p>${navHtml}${table}<h2>Market headlines</h2>${articleList(d.articles || [])}`,
+                const kind = HAZ_NAME[d.hazard] || 'natural catastrophe';
+                const intro = `A ${kind} from ${fmtDate(d.start_date)}${d.countries ? `, affecting ${d.countries}` : ''}${d.alert ? ` (${d.alert} alert from ${String(d.source_url || '').includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.${d.severity ? ` Severity: ${d.severity}.` : ''}${rng ? ` Latest industry insured loss estimates: ${rng}.` : ' No industry insured loss estimates have been published yet.'}`;
+                const related = significant.filter((x) => x.slug !== d.slug && x.hazard === d.hazard && !thin(x)).slice(0, 8);
+                const relHtml = related.length ? `<h2>Other ${kind} events</h2><ul>${related.map((x) => `<li><a href="/cat-monitor/${x.slug}/">${esc(x.label)}</a> <small>${fmtDate(x.start_date)}${x.countries ? ' · ' + esc(x.countries) : ''}</small></li>`).join('')}</ul>` : '';
+                page({ urlPath: `/cat-monitor/${d.slug}/`, title: `${d.label}: insured loss estimates & market news · InsuranceWatcher`, description: desc, noindex: thin(e),
+                    body: `<p><a href="/cat-monitor/">← Cat Monitor</a></p><h1>${esc(d.label)}</h1><p>${esc(intro)}</p>${table}<h2>Market headlines (${d.article_count})</h2>${articleList((d.articles || []).slice(0, 50))}${relHtml}`,
                     // A catastrophe is not a schema.org Event (Google reads those as ticketed events and asks for
                     // offers, performer and organizer), so describe the page itself and what it is about.
                     jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${d.label}: insured loss estimates & market news`,
@@ -176,7 +186,7 @@ async function main() {
                         about: { '@type': 'Thing', name: d.label, description: `Natural catastrophe, ${fmtDate(d.start_date)}${d.countries ? `, ${d.countries}` : ''}` },
                         isPartOf: { '@type': 'CollectionPage', name: 'Cat Monitor', url: `${SITE}/cat-monitor/` },
                         publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE } } });
-                urls.push({ loc: `/cat-monitor/${d.slug}/`, priority: '0.6', changefreq: 'daily' });
+                if (!thin(e)) urls.push({ loc: `/cat-monitor/${d.slug}/`, priority: '0.6', changefreq: 'daily' });
             } catch (err) { console.warn(`prerender event ${e.slug}:`, err.message); }
         }
     } catch (e) { console.warn('prerender cat monitor:', e.message); }
