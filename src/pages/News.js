@@ -9,6 +9,8 @@ import ScrollButton from '../components/ScrollComponent';
 import Responses from '../services/GetResponse';
 import EventMap from '../components/EventMap';
 import { linkProps, navigate, setPageMeta, tagSlug } from '../router';
+import WeeklyBrief from '../components/WeeklyBrief';
+import { newsDescription, newsLabel, newsTitle } from '../newsLabels';
 import "../assets/app.css"
 
 const PAGE_SIZE = 10;
@@ -82,7 +84,7 @@ export default function Home({ tag = "All" }) {
 
     React.useEffect(() => {
         if (tag === "All") setPageMeta("InsuranceWatcher · Re/insurance market news, cat losses & cyber intelligence", "Free re/insurance and London market intelligence: the latest news by line of business, a market-cycle tracker, catastrophe loss estimates, cyber exposure and market performance.");
-        else setPageMeta(`${tag} insurance news & market cycle · InsuranceWatcher`, `Latest ${tag.toLowerCase()} insurance and reinsurance news, rate momentum and market-moving events, updated through the day.`);
+        else setPageMeta(newsTitle(tag), newsDescription(tag));
     }, [tag]);
 
     const selectTag = (t) => navigate(t === "All" ? "/" : `/news/${tagSlug(t)}/`, { scroll: false });
@@ -120,7 +122,7 @@ export default function Home({ tag = "All" }) {
         <div className="page">
             <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1 }}>
                 <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>
-                    {tag === "All" ? "Latest re/insurance news" : `${tag} insurance news`}
+                    {tag === "All" ? "Latest re/insurance news" : newsLabel(tag)}
                 </Typography>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                     {tag === "All" ? "Headlines from leading market publications, with the market cycle and the events behind it." : `${tag} headlines, rate momentum and the events moving the market.`}
@@ -132,6 +134,7 @@ export default function Home({ tag = "All" }) {
                 <SearchBar key={searchQuery === "All" ? "empty" : searchQuery} initial={searchQuery === "All" ? "" : searchQuery.replaceAll("+", " ")} setSearchQuery={setSearchQuery} />
             </div>
 
+            {tag !== "All" && !searching && <WeeklyBrief tag={tag} onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
             <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
             {MAP_TAGS.includes(tag) && <RecentCatMap />}
             {tag === "Financial Lines" && <LatestSuits />}

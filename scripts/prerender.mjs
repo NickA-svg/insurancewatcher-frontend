@@ -13,6 +13,9 @@ import path from 'node:path';
 const BUILD = path.resolve('build');
 const API = process.env.REACT_APP_API_KEY || '';
 const SITE = (process.env.SITE_URL || 'https://insurancewatcher.news').replace(/\/$/, '');
+// page titles and headings shared with the app (src/newsLabels.js is ESM inside a CommonJS package, so load it as a module from source)
+const { newsLabel, newsTitle, newsDescription } = await import('data:text/javascript,' + encodeURIComponent(
+    fs.readFileSync(new URL('../src/newsLabels.js', import.meta.url), 'utf8')));
 const TAGS = ['Property', 'Casualty', 'Financial Lines', 'Cyber', 'Marine', 'Hull & War', 'Energy', 'Aviation',
     'Terrorism & PV', 'Political Risk & Credit', 'Motor', 'Reinsurance', 'Climate', 'Legislation', 'M&A', 'People'];
 const slug = (t) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -149,10 +152,21 @@ async function main() {
                 const ev = (m.events || []).slice(-8).reverse();
                 if (ev.length) cycle = `<h2>Market-moving events for ${esc(t)}</h2><ul>${ev.map((e) => `<li>${esc(e.label)} <small>${fmtDate(e.date)}</small></li>`).join('')}</ul>`;
             } catch { /* market data optional */ }
-            page({ urlPath: `/news/${slug(t)}/`, title: `${t} insurance news & market cycle · InsuranceWatcher`,
-                description: `Latest ${t.toLowerCase()} insurance and reinsurance news, rate momentum and market-moving events, updated through the day.`,
-                body: `<h1>${esc(t)} insurance news</h1><p>${esc(t)} headlines, rate momentum and the events moving the market.</p>${navHtml}${articleList(rows)}${cycle}`,
-                jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${t} insurance news`, url: `${SITE}/news/${slug(t)}/` } });
+            let brief = '';
+            try {
+                const w = await getJSON(`weekly/${encodeURIComponent(t)}`);
+                if (w.headlines) {
+                    const v = w.volume && w.volume.significant ? `${w.volume.direction} than usual (${w.volume.ratio.toFixed(1)}× the 12-week average)` : `about the usual level (12-week average: ${Math.round(w.weekly_avg)} a week)`;
+                    const themes = w.themes.length ? ` Rising in coverage: ${w.themes.map((x) => esc(x.label)).join(', ')}.` : '';
+                    const rate = w.rate_signals.length ? `<p>Rate signals: ${w.rate_signals.map((r) => `${r.low === r.high ? r.low : r.low + ' to ' + r.high}%${r.source ? ' (' + esc(r.source) + ')' : ''}`).join('; ')}.</p>` : '';
+                    const stories = w.stories.map((x) => `<li><a href="${esc(x.link)}" rel="noopener">${esc(x.title)}</a> <small>${esc(x.host)} · ${fmtDate(x.date)}</small></li>`).join('');
+                    const more = w.monitor ? `<p><a href="${w.monitor.url}">${esc(w.monitor.label)}</a></p>` : '';
+                    brief = `<h2>This week</h2><p>${fmtDate(w.from)} to ${fmtDate(w.to)}: ${w.headlines} headlines, ${v}.${themes}</p>${rate}<ul>${stories}</ul>${more}`;
+                }
+            } catch { /* brief optional */ }
+            page({ urlPath: `/news/${slug(t)}/`, title: newsTitle(t), description: newsDescription(t),
+                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(t)} headlines, the themes rising this week, rate momentum and the events moving the market.</p>${brief}${navHtml}${articleList(rows)}${cycle}`,
+                jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: newsLabel(t), url: `${SITE}/news/${slug(t)}/` } });
             urls.push({ loc: `/news/${slug(t)}/`, priority: '0.8', changefreq: 'hourly' });
         } catch (e) { console.warn(`prerender ${t}:`, e.message); }
     }
