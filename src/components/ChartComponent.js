@@ -269,7 +269,7 @@ export default function MarketCycle({ status, tag, data, onEventClick }) {
             { type: 'line', id: 'trend', data: data.trend, label: '3-month average', color: C.sentiment, showMark: false, connectNulls: true, valueFormatter: fmt2 },
         ];
         if (data.market) sentSeries.push({ type: 'line', id: 'market', data: data.market, label: 'Whole market', color: C.market, showMark: false, connectNulls: true, valueFormatter: fmt2 });
-        panels.push({ key: 'sent', title: 'News sentiment', help: '−1 negative to +1 positive', series: sentSeries, height: isMobile ? 170 : 190, yFormat: (v) => (v > 0 ? '+' : '') + v.toFixed(1),
+        panels.push({ key: 'sent', title: 'News sentiment', help: 'tone of coverage, −1 negative to +1 positive. Tone is not pricing: "rates fall 6%" can read as good news, so rate direction is tracked in Rate momentum below', series: sentSeries, height: isMobile ? 170 : 190, yFormat: (v) => (v > 0 ? '+' : '') + v.toFixed(1),
             legend: sentSeries.map((s) => ({ label: s.label, color: s.color })) });
 
         if (data.momentum && data.momentum.some((v) => v !== null)) {

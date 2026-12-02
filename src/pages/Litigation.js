@@ -3,6 +3,7 @@ import { Alert, Box, Card, Chip, CircularProgress, InputAdornment, Link, Outline
 import SearchIcon from '@mui/icons-material/Search';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { setPageMeta } from '../router';
+import DOTrends from '../components/DOTrends';
 import "../assets/app.css"
 
 const API = process.env.REACT_APP_API_KEY;
@@ -154,6 +155,8 @@ export default function Litigation() {
                                 Compiled automatically from plaintiff law-firm announcements on public newswires (tracking began November 2026). Allegations only; a filing is not a finding of wrongdoing. Sectors from SEC filings.
                             </Typography>
                         </Card>
+
+                        {kind === 'sca' && !debounced && <DOTrends />}
 
                         {kind === 'sca' && upcoming.length > 0 && !debounced && (
                             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>

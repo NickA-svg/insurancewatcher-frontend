@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Box, Button, Card, Chip, CircularProgress, FormControlLabel, InputAdornment, Link, OutlinedInput, Stack, Switch, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Chip, CircularProgress, FormControlLabel, InputAdornment, Link, OutlinedInput, Stack, Switch, Tooltip, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
@@ -33,6 +33,44 @@ function AlertDot({ alert }) {
     const color = alert === 'red' ? '#c62828' : alert === 'orange' ? '#d97706' : '#2e7d32';
     return <Chip size="small" label={`${alert[0].toUpperCase() + alert.slice(1)} alert`} variant="outlined"
         sx={{ color, borderColor: color, height: 22, '& .MuiChip-label': { px: 1 } }} />;
+}
+
+// Market attention: how much re/insurance coverage an event drew, ranked against every other event (see the API's
+// /events/attention for the cut points and the live test of its association with insured losses).
+const ATTENTION = {
+    high: ['High market attention', 'Among the top fifth of events by market coverage'],
+    medium: ['Medium market attention', 'Above the median event by market coverage'],
+    low: ['Low market attention', 'Below the median event by market coverage'],
+    none: ['No market coverage yet', 'No market headlines linked yet. A quiet event can still produce losses: check the hazard alert'],
+};
+
+function AttentionChip({ level }) {
+    const a = ATTENTION[level];
+    if (!a) return null;
+    return (
+        <Tooltip title={a[1]} arrow>
+            <Chip size="small" label={a[0]} variant="outlined"
+                sx={{ height: 22, color: '#33475b', borderColor: level === 'high' ? '#33475b' : '#c3ccd4', fontWeight: level === 'high' ? 600 : 400, '& .MuiChip-label': { px: 1 } }} />
+        </Tooltip>
+    );
+}
+
+const pFmt = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(3)}`);
+
+// The association is only stated while the live test clears p < 0.05 with at least 30 estimated events.
+function AttentionNote({ compact = false }) {
+    const [a, setA] = React.useState(null);
+    React.useEffect(() => { fetch(`${API}events/attention`).then((r) => (r.ok ? r.json() : null)).then(setA).catch(() => {}); }, []);
+    if (!a || !a.significant) return null;
+    const t = a.test;
+    return (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: compact ? 1 : 1.25, fontSize: 13 }}>
+            <b>Market attention</b> ranks events by how much re/insurance market coverage they draw, leaving out headlines that quote a loss figure.
+            {' '}Across {t.n} events with a published industry estimate, more attention goes with larger insured losses
+            {' '}(Spearman ρ = {t.rho.toFixed(2)}, 95% CI {t.ci[0].toFixed(2)}–{t.ci[1].toFixed(2)}, {pFmt(t.p)}).
+            {' '}It ranks events; it is not a loss estimate, and a quiet event can still be costly.
+        </Typography>
+    );
 }
 
 const HAZ_NAME = { TC: 'tropical cyclone', EQ: 'earthquake', FL: 'flood', WF: 'wildfire', WS: 'windstorm', VO: 'volcanic eruption', DR: 'drought' };
@@ -100,6 +138,7 @@ function EventRow({ e, open, onToggle }) {
                                 <a href={`/cat-monitor/${e.slug}/`} onClick={(ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; ev.preventDefault(); onToggle(); }} style={{ color: 'inherit', textDecoration: 'none' }}>{e.label}</a>
                             </Typography>
                             <AlertDot alert={e.alert} />
+                            <AttentionChip level={e.attention} />
                         </Stack>
                         <Typography variant="body2" color="text.secondary">
                             {fmtDate(e.start_date)}{e.countries ? ` · ${e.countries}` : ''} · {e.article_count} headline{e.article_count === 1 ? '' : 's'}
@@ -161,6 +200,7 @@ function CatList() {
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                     Global catastrophes and the insurance market's response: how industry loss estimates developed, and the headlines that followed.
                 </Typography>
+                <AttentionNote />
             </Box>
             <div className="filters">
                 <OutlinedInput fullWidth size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, e.g. Ian, Japan, flood…"
@@ -240,11 +280,13 @@ function EventPage({ slug }) {
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1 }}>
                     <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>{ev.label}</Typography>
                     <AlertDot alert={ev.alert} />
+                    <AttentionChip level={ev.attention} />
                 </Stack>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                     A {kind} from {fmtDate(ev.start_date)}{ev.countries ? `, affecting ${ev.countries}` : ''}{alertTxt ? ` (${alertTxt.toLowerCase()} from ${ev.source_url && ev.source_url.includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.
                     {' '}This page tracks the industry insured loss estimates published for it and the re/insurance market headlines that followed.
                 </Typography>
+                <AttentionNote compact />
             </Box>
             <Card sx={{ p: { xs: 1.75, sm: 2.5 }, mb: 2 }}><EventDetail slug={ev.slug} preloaded={ev} full /></Card>
             {related.length > 0 && (
