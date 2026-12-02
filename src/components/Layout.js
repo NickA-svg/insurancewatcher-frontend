@@ -18,7 +18,7 @@ const Layout = ({ children, path }) => {
                     <a {...linkProps('/market-performance/')}>Market performance</a>
                     <a {...linkProps('/securities-class-actions/')}>Securities class action tracker</a>
                 </nav>
-                <p>InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; oil flows from the US EIA. Litigation data from public law-firm announcements. Not financial advice.</p>
+                <p>InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; oil flows from the US EIA. Litigation data from public law-firm announcements. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener noreferrer" target="_blank">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.</p>
                 <p><a href="mailto:insurancewatcher@outlook.com">Contact</a></p>
             </footer>
         </>

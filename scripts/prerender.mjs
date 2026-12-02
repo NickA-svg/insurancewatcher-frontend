@@ -74,8 +74,17 @@ const header = (urlPath) => {
     return `<header class="pre-top"><div class="pre-top-in"><a class="pre-brand" href="/">${MARK}<span><b>Insurance<span>Watcher</span></b><small>Market intelligence</small></span></a>
 <div class="pre-links">${SECTIONS.map(([h, l]) => `<a href="${h}"${on(h) ? ' class="on"' : ''}>${l}</a>`).join('')}</div></div></header>`;
 };
-const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in">InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC. Not financial advice.
+const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in">InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
 <div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
+
+// schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
+// dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
+const LICENSE = 'https://creativecommons.org/licenses/by-nc/4.0/';
+const dataset = ({ name, url, description }) => ({
+    '@context': 'https://schema.org', '@type': 'Dataset', name, url, description, license: LICENSE, isAccessibleForFree: true,
+    creator: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE },
+    publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE },
+});
 
 function page({ urlPath, title, description, body, jsonld, noindex = false }) {
     const url = SITE + urlPath;
@@ -205,8 +214,8 @@ async function main() {
         page({ urlPath: '/marine-monitor/', title: 'Marine War Monitor: shipping attacks, JWC Listed Areas & war risk for insurers · InsuranceWatcher',
             description: 'Maritime security incidents, JWC Listed Areas changes, shipping chokepoints and what they mean for hull war, cargo war and war P&I insurance. Every item linked to its source.',
             body: `<h1>Marine War Monitor</h1><p>War risk at sea through an insurer's eyes: incidents, JWC Listed Areas, chokepoints and the covers each event tests.</p><ul>${m.insights.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${inc ? `<h2>Incident tracker</h2><ul>${inc}</ul>` : ''}<h2>Chokepoints</h2><table><tr><th>Chokepoint</th><th>Oil, million barrels/day (EIA)</th><th>Headlines, 90 days</th><th>Incidents, 90 days</th></tr>${cps}</table><h2>JWC Listed Areas changes</h2><ul>${jwc}</ul><p><small>Oil flows: <a href="${esc(m.oil_source.url)}" rel="noopener">${esc(m.oil_source.label)}</a>. Listed Areas: <a href="${esc(m.jwc.page)}" rel="noopener">Joint War Committee</a>.</small></p>`,
-            jsonld: { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Marine War Monitor', url: `${SITE}/marine-monitor/`,
-                description: 'Maritime security incidents from news headlines, JWC Listed Areas changes and shipping chokepoints, for marine and war insurers.', creator: { '@type': 'Organization', name: 'InsuranceWatcher' } } });
+            jsonld: dataset({ name: 'Marine War Monitor', url: `${SITE}/marine-monitor/`,
+                description: 'Maritime security incidents from news headlines, JWC Listed Areas changes and shipping chokepoints, for marine and war insurers.' }) });
         urls.push({ loc: '/marine-monitor/', priority: '0.8', changefreq: 'hourly' });
     } catch (e) { console.warn('prerender marine:', e.message); }
 
@@ -219,8 +228,8 @@ async function main() {
         page({ urlPath: '/cyber-monitor/', title: 'Cyber Monitor: exploited vulnerabilities, cyber incidents & loss events for insurers · InsuranceWatcher',
             description: 'Cyber aggregation risk for insurers: actively exploited vulnerabilities by systemic category, SEC cyber incident disclosures, cyber loss events with insured estimates, cyber pricing and AI exposure.',
             body: `<h1>Cyber Monitor</h1><ul>${cy.insights.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><h2>Systemic watch</h2><table><tr><th>Category</th><th>Added, 90 days</th><th>Added, 12 months</th><th>Used by ransomware</th></tr>${sys}</table><h2>Cyber loss events</h2><ul>${evs}</ul>${sec ? `<h2>Cyber incidents disclosed to the SEC</h2><ul>${sec}</ul>` : ''}`,
-            jsonld: { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Cyber Monitor for insurers', url: `${SITE}/cyber-monitor/`,
-                description: 'Exploited vulnerabilities by aggregation category, SEC cyber incident disclosures and cyber loss events.', creator: { '@type': 'Organization', name: 'InsuranceWatcher' } } });
+            jsonld: dataset({ name: 'Cyber Monitor for insurers', url: `${SITE}/cyber-monitor/`,
+                description: 'Exploited vulnerabilities by aggregation category, SEC cyber incident disclosures and cyber loss events.' }) });
         urls.push({ loc: '/cyber-monitor/', priority: '0.9', changefreq: 'daily' });
     } catch (e) { console.warn('prerender cyber:', e.message); }
 
@@ -233,8 +242,8 @@ async function main() {
         page({ urlPath: '/market-performance/', title: "Insurance market performance: Lloyd's and re/insurer combined ratios · InsuranceWatcher",
             description: "Lloyd's market results and reported combined ratios, loss ratios and premiums for listed insurers and reinsurers, each linked to its source.",
             body: `<h1>Market performance</h1><p>Lloyd's market results and the combined ratios re/insurers report.</p><h2>Lloyd's market</h2><table><tr><th>Year</th><th>Combined ratio</th><th>Gross written premium</th></tr>${llRows}</table>${coRows ? `<h2>Reported combined ratios</h2><table><tr><th>Company</th><th>Period</th><th>Combined ratio</th><th>Source</th></tr>${coRows}</table>` : ''}`,
-            jsonld: { '@context': 'https://schema.org', '@type': 'Dataset', name: "Lloyd's and re/insurer combined ratios", url: `${SITE}/market-performance/`,
-                description: 'Combined ratios and premiums reported by Lloyd\'s and listed re/insurers, linked to source.', creator: { '@type': 'Organization', name: 'InsuranceWatcher' } } });
+            jsonld: dataset({ name: "Lloyd's and re/insurer combined ratios", url: `${SITE}/market-performance/`,
+                description: 'Combined ratios and premiums reported by Lloyd\'s and listed re/insurers, linked to source.' }) });
         urls.push({ loc: '/market-performance/', priority: '0.9', changefreq: 'daily' });
     } catch (e) { console.warn('prerender performance:', e.message); }
 
@@ -245,8 +254,8 @@ async function main() {
         page({ urlPath: '/securities-class-actions/', title: 'Securities class action tracker: new D&O lawsuits, lead plaintiff deadlines · InsuranceWatcher',
             description: 'New US securities class actions, shareholder derivative suits and plaintiff-firm investigations as they are announced: class periods, lead-plaintiff deadlines, sectors and share drops.',
             body: `<h1>Securities class action tracker</h1><p>New US securities class actions, derivative suits and investigations as they are announced: the D&amp;O claims pipeline.</p>${rows ? `<table><tr><th>Company</th><th>Sector</th><th>Class period</th><th>Lead plaintiff deadline</th><th>First announced</th></tr>${rows}</table>` : ''}`,
-            jsonld: { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Securities class action tracker', url: `${SITE}/securities-class-actions/`,
-                description: 'US securities class actions and derivative suits compiled from public law-firm announcements.', creator: { '@type': 'Organization', name: 'InsuranceWatcher' } } });
+            jsonld: dataset({ name: 'Securities class action tracker', url: `${SITE}/securities-class-actions/`,
+                description: 'US securities class actions and derivative suits compiled from public law-firm announcements.' }) });
         urls.push({ loc: '/securities-class-actions/', priority: '0.9', changefreq: 'hourly' });
     } catch (e) { console.warn('prerender litigation:', e.message); }
 
