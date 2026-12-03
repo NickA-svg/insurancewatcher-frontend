@@ -71,14 +71,14 @@ body{margin:0;background:#f4f6f8}
 @media (max-width:600px){.pre h1{font-size:24px}.pre-links{gap:12px}.pre-links a{font-size:13px}.pre-main{padding-top:18px}}
 </style>`;
 const MARK = `<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f1f2b"/><path d="M7 32 Q32 8 57 32 Q32 56 7 32 Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#13303f" stroke="#3dd2cc" stroke-width="2.6"/><circle cx="32" cy="32" r="2.6" fill="#3dd2cc"/><circle cx="35.6" cy="26" r="1.9" fill="#f0a35b"/></svg>`;
-const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/energy-monitor/', 'Energy'], ['/market-performance/', 'Performance'], ['/securities-class-actions/', 'Class actions']];
+const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/energy-monitor/', 'Energy'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Performance'], ['/securities-class-actions/', 'Class actions']];
 const header = (urlPath) => {
     const on = (href) => (href === '/' ? !SECTIONS.slice(1).some(([h]) => urlPath.startsWith(h)) : urlPath.startsWith(href));
     return `<header class="pre-top"><div class="pre-top-in"><a class="pre-brand" href="/">${MARK}<span><b>Insurance<span>Watcher</span></b><small>Market intelligence</small></span></a>
 <div class="pre-links">${SECTIONS.map(([h, l]) => `<a href="${h}"${on(h) ? ' class="on"' : ''}>${l}</a>`).join('')}</div></div></header>`;
 };
 const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in">InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; energy data from the US EIA, BSEE and BLS. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
-<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/energy-monitor/">Energy Insurance Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
+<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/energy-monitor/">Energy Insurance Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
 
 // schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
 // dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
@@ -250,6 +250,20 @@ async function main() {
                 description: 'Energy loss events from news headlines, US offshore incident rates per barrel (BSEE, EIA) with trend tests, energy prices and oilfield equipment price inflation, for energy insurers.' }) });
         urls.push({ loc: '/energy-monitor/', priority: '0.8', changefreq: 'hourly' });
     } catch (e) { console.warn('prerender energy:', e.message); }
+
+    // Contingency Monitor
+    try {
+        const cm = await getJSON('contingency');
+        const evs = cm.events.slice(0, 40).map((e) => `<li><a href="${esc(e.link)}" rel="noopener">${esc(e.title)}</a> <small>${fmtDate(e.first)} · ${esc(e.status_label)} · ${esc(e.type_label)} · ${esc(e.cause_label)}${e.region ? ` · ${esc(e.region)}` : ''} · ${esc(e.sources.join(', '))}</small></li>`).join('');
+        const causes = cm.causes30.map((c) => `<li>${esc(c.label)}: ${c.n}</li>`).join('');
+        const losses = cm.market.losses.slice(0, 15).map((m) => `<li>${m.figure ? `<b>${esc(m.figure)}</b> ` : ''}<a href="${esc(m.link)}" rel="noopener">${esc(m.title)}</a> <small>${fmtDate(m.published)}</small></li>`).join('');
+        page({ urlPath: '/contingency-monitor/', title: 'Contingency Monitor: live tracker of cancelled & postponed events · InsuranceWatcher',
+            description: 'Concerts, festivals, sport, conferences and public events cancelled, postponed or cut short, with the reason, from general and trade news. Trends in why events are called off, and contingency insurance market news.',
+            body: `<h1>Contingency Monitor</h1><p>Live events called off around the world, from general, sport and live-industry news as well as the insurance press: what was cancelled or postponed, and why. Every report links to its source.</p><ul>${cm.insights.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${evs ? `<h2>Live tracker</h2><ul>${evs}</ul>` : ''}${causes ? `<h2>Why events are being called off (last 30 days)</h2><ul>${causes}</ul>` : ''}${losses ? `<h2>Contingency insurance market: losses, claims and disputes</h2><ul>${losses}</ul>` : ''}<p><small>Sources: BBC News and BBC Sport RSS, live-industry RSS feeds, <a href="https://www.gdeltproject.org/" rel="noopener">the GDELT Project</a> and the insurance press.</small></p>`,
+            jsonld: dataset({ name: 'Contingency Monitor: cancelled and postponed live events', url: `${SITE}/contingency-monitor/`,
+                description: 'Live events (music, sport, conferences, public events) reported cancelled, postponed, abandoned or cut short, with stated reasons, classified from news headlines; with contingency insurance market news.' }) });
+        urls.push({ loc: '/contingency-monitor/', priority: '0.8', changefreq: 'hourly' });
+    } catch (e) { console.warn('prerender contingency:', e.message); }
 
     // Cyber Monitor
     try {
