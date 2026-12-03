@@ -1,5 +1,6 @@
 import NavigationBar, { MONITORS } from "./Navigation"
 import ScrollButton from "./ScrollComponent";
+import ErrorBoundary from "./ErrorBoundary";
 import { tagGroups } from "./TitleTags";
 import { linkProps, tagSlug } from "../router";
 
@@ -8,7 +9,7 @@ const Layout = ({ children, path }) => {
         <>
             <a className="skip-link" href="#main">Skip to content</a>
             <NavigationBar path={path} />
-            <main id="main" tabIndex={-1}>{children}</main>
+            <main id="main" tabIndex={-1}><ErrorBoundary resetKey={path}>{children}</ErrorBoundary></main>
             <ScrollButton />
             <footer className="site-footer">
                 <div className="footer-cols">

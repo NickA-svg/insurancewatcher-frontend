@@ -298,7 +298,8 @@ export default function EnergyMonitor() {
                                 tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
                             yAxis={[{ tickNumber: 4, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
                             series={[{ data: off.series.map((r) => r[`${metric}_rate`]), color: OFFSHORE_COLOR[metric], label: `${m.label} per million b/d`,
-                                valueFormatter: (v, ctx) => { const r = off.series[ctx.dataIndex]; return `${v} per m b/d (${r[metric]} reported, ${r.basis})`; } }]}
+                                valueFormatter: (v) => { const r = off.series.find((x) => x[`${metric}_rate`] === v);
+                                    return r ? `${v} per m b/d (${r[metric]} reported, ${r.basis})` : `${v} per m b/d`; } }]}
                             slotProps={{ legend: { hidden: true } }}
                             margin={{ left: 36, right: 10, top: 10, bottom: 24 }}
                         />

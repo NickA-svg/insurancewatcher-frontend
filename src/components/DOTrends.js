@@ -12,6 +12,8 @@ const BAR = '#3b6fa8';
 const MUTED = '#b9c7d6';
 const pct = (v, d = 1) => `${Number(v).toFixed(d)}%`;
 const pFmt = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(p < 0.01 || (p > 0.04 && p < 0.1) ? 3 : 2)}`);
+// @mui/x-charts 6 calls a series valueFormatter with the value only (no dataIndex), so find the row by its value.
+const rowFor = (rows, get, v) => rows.find((r) => get(r) === v);
 const fmtDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function Finding({ children }) {
@@ -49,7 +51,8 @@ export default function DOTrends() {
                     series={[false, true].map((wave) => ({
                         stack: 'rate', color: wave ? MUTED : BAR, label: wave ? 'Merger-objection wave' : 'Share sued',
                         data: t.series.map((s) => (waveYears.has(s.year) === wave ? s.rate_pct : null)),
-                        valueFormatter: (v, { dataIndex }) => (v === null ? null : `${pct(v, 2)} (${t.series[dataIndex].cases} of ${t.series[dataIndex].listed.toLocaleString()} companies)`),
+                        valueFormatter: (v) => { if (v === null || v === undefined) return ''; const r = rowFor(t.series, (s) => s.rate_pct, v);
+                            return r ? `${pct(v, 2)} (${r.cases} of ${r.listed.toLocaleString()} companies)` : pct(v, 2); },
                     }))}
                     slotProps={{ legend: { hidden: true } }}
                     margin={{ left: 40, right: 8, top: 10, bottom: 26 }}
@@ -87,7 +90,7 @@ export default function DOTrends() {
                 {sec && sec.rows && sec.rows.length > 0 && !sec.significant && (
                     <Finding>
                         <b>No significant shift in which sectors get sued</b> between {sec.blocks[0][0]}–{String(sec.blocks[0][1]).slice(2)} and {sec.blocks[1][0]}–{String(sec.blocks[1][1]).slice(2)},
-                        {' '}after correcting for testing {sec.rows.length} sectors at once. {sec.rows[0].sector} and {sec.rows[1].sector.toLowerCase()} remain the most-sued, with {pct(sec.rows[0].share_now + sec.rows[1].share_now, 0)} of cases between them.
+                        {' '}after correcting for testing {sec.rows.length} sectors at once. {sec.rows.length > 1 && <>{sec.rows[0].sector} and {sec.rows[1].sector.toLowerCase()} remain the most-sued, with {pct(sec.rows[0].share_now + sec.rows[1].share_now, 0)} of cases between them.</>}
                     </Finding>
                 )}
             </Box>
@@ -100,7 +103,8 @@ export default function DOTrends() {
                             xAxis={[{ scaleType: 'band', data: ['Smallest fifth', '2nd', '3rd', '4th', 'Largest fifth'], tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
                             yAxis={[{ tickNumber: 3, valueFormatter: (v) => `${v}%`, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
                             series={[{ data: size.quintiles.map((q) => q.rate_pct), color: BAR, label: 'Share sued a year',
-                                valueFormatter: (v, { dataIndex }) => `${pct(v, 2)} (${size.quintiles[dataIndex].sued} of ${size.quintiles[dataIndex].companies.toLocaleString()} company-years)` }]}
+                                valueFormatter: (v) => { const r = rowFor(size.quintiles, (q) => q.rate_pct, v);
+                                    return r ? `${pct(v, 2)} (${r.sued} of ${r.companies.toLocaleString()} company-years)` : pct(v, 2); } }]}
                             slotProps={{ legend: { hidden: true } }}
                             margin={{ left: 40, right: 8, top: 10, bottom: 26 }}
                         />

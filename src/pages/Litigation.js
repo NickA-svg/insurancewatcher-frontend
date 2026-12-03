@@ -4,6 +4,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { setPageMeta } from '../router';
 import DOTrends from '../components/DOTrends';
+import ErrorBoundary from '../components/ErrorBoundary';
 import "../assets/app.css"
 
 const API = process.env.REACT_APP_API_KEY;
@@ -17,7 +18,7 @@ const BAR = '#3b6fa8';
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '–');
 const fmtShort = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '');
 const daysFrom = (d) => Math.round((new Date(String(d).slice(0, 10) + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5);
-const monthLabel = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); };
+const monthLabel = (m) => { if (!m) return ''; const [y, mo] = String(m).split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); };
 
 function Stat({ value, label }) {
     return (
@@ -156,7 +157,7 @@ export default function Litigation() {
                             </Typography>
                         </Card>
 
-                        {kind === 'sca' && !debounced && <DOTrends />}
+                        {kind === 'sca' && !debounced && <ErrorBoundary fallback={null}><DOTrends /></ErrorBoundary>}
 
                         {kind === 'sca' && upcoming.length > 0 && !debounced && (
                             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
