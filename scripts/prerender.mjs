@@ -71,14 +71,14 @@ body{margin:0;background:#f4f6f8}
 @media (max-width:600px){.pre h1{font-size:24px}.pre-links{gap:12px}.pre-links a{font-size:13px}.pre-main{padding-top:18px}}
 </style>`;
 const MARK = `<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f1f2b"/><path d="M7 32 Q32 8 57 32 Q32 56 7 32 Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#13303f" stroke="#3dd2cc" stroke-width="2.6"/><circle cx="32" cy="32" r="2.6" fill="#3dd2cc"/><circle cx="35.6" cy="26" r="1.9" fill="#f0a35b"/></svg>`;
-const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/market-performance/', 'Performance'], ['/securities-class-actions/', 'Class actions']];
+const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/energy-monitor/', 'Energy'], ['/market-performance/', 'Performance'], ['/securities-class-actions/', 'Class actions']];
 const header = (urlPath) => {
     const on = (href) => (href === '/' ? !SECTIONS.slice(1).some(([h]) => urlPath.startsWith(h)) : urlPath.startsWith(href));
     return `<header class="pre-top"><div class="pre-top-in"><a class="pre-brand" href="/">${MARK}<span><b>Insurance<span>Watcher</span></b><small>Market intelligence</small></span></a>
 <div class="pre-links">${SECTIONS.map(([h, l]) => `<a href="${h}"${on(h) ? ' class="on"' : ''}>${l}</a>`).join('')}</div></div></header>`;
 };
-const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in">InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
-<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
+const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in">InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; energy data from the US EIA, BSEE and BLS. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
+<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/energy-monitor/">Energy Insurance Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
 
 // schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
 // dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
@@ -232,6 +232,22 @@ async function main() {
                 description: 'Maritime security incidents from news headlines, JWC Listed Areas changes and shipping chokepoints, for marine and war insurers.' }) });
         urls.push({ loc: '/marine-monitor/', priority: '0.8', changefreq: 'hourly' });
     } catch (e) { console.warn('prerender marine:', e.message); }
+
+    // Energy Insurance Monitor
+    try {
+        const en = await getJSON('energy');
+        const segs = { upstream: 'Upstream & offshore', downstream: 'Refining & petrochemical', midstream: 'Pipelines, LNG & storage', power: 'Power generation & grid', renewables: 'Renewables & storage' };
+        const evs = en.events.slice(0, 25).map((e) => `<li><a href="${esc(e.link)}" rel="noopener">${esc(e.title)}</a> <small>${fmtDate(e.first)} · ${segs[e.segment]} · ${esc(e.peril_label)}${e.region ? ` · ${esc(e.region)}` : ''}${e.loss ? ` · market loss reported ${esc(e.loss.label)}` : ''} · ${esc(host(e.link))}</small></li>`).join('');
+        const losses = en.market_losses.map((e) => `<tr><td>${esc(e.loss.label)}</td><td><a href="${esc(e.loss.link)}" rel="noopener">${esc(e.loss.title)}</a></td><td>${fmtDate(e.loss.published)}</td></tr>`).join('');
+        const tr = (t) => (!t ? '–' : t.significant ? `${t.pct_per_year > 0 ? '+' : ''}${t.pct_per_year}% a year` : 'no clear trend');
+        const off = en.offshore ? en.offshore.metrics.map((m) => `<tr><td>${esc(m.label)}</td><td>${tr(m.long)}</td><td>${tr(m.recent)}</td><td>${m.latest_rate}</td></tr>`).join('') : '';
+        page({ urlPath: '/energy-monitor/', title: 'Energy Insurance Monitor: energy losses, offshore safety trends & market signals · InsuranceWatcher',
+            description: 'Refinery, offshore, pipeline, power and renewables loss events with market-loss figures, US offshore incident trends per barrel, oil prices, replacement-cost inflation and energy insurance rate signals. Every item linked to its source.',
+            body: `<h1>Energy Insurance Monitor</h1><p>Energy insurance lets the world drill, refine, pipe and generate with confidence, and finance the transition. This page reads the sector the way an energy underwriter does.</p><ul>${en.insights.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${evs ? `<h2>Energy loss tracker</h2><ul>${evs}</ul>` : ''}${losses ? `<h2>Reported market losses</h2><table><tr><th>Figure</th><th>Report</th><th>Date</th></tr>${losses}</table>` : ''}${off ? `<h2>US offshore incidents per barrel</h2><table><tr><th>Measure</th><th>Long-run trend</th><th>Since 2018</th><th>Latest, per million b/d</th></tr>${off}</table><p><small>Sources: <a href="${esc(en.offshore.source)}" rel="noopener">BSEE</a>, <a href="${esc(en.sources.eia)}" rel="noopener">EIA</a>. Trends shown only where significant at 5% after Holm correction.</small></p>` : ''}`,
+            jsonld: dataset({ name: 'Energy Insurance Monitor', url: `${SITE}/energy-monitor/`,
+                description: 'Energy loss events from news headlines, US offshore incident rates per barrel (BSEE, EIA) with trend tests, energy prices and oilfield equipment price inflation, for energy insurers.' }) });
+        urls.push({ loc: '/energy-monitor/', priority: '0.8', changefreq: 'hourly' });
+    } catch (e) { console.warn('prerender energy:', e.message); }
 
     // Cyber Monitor
     try {

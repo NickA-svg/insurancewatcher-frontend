@@ -9,7 +9,7 @@ const API = process.env.REACT_APP_API_KEY;
 const fmtDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const pct = (lo, hi) => (lo === hi ? `${lo > 0 ? '+' : ''}${lo}%` : `${lo > 0 ? '+' : ''}${lo}% to ${hi > 0 ? '+' : ''}${hi}%`);
 
-export default function WeeklyBrief({ tag, onTheme }) {
+export default function WeeklyBrief({ tag, onTheme, hideMonitor = false }) {
     const [w, setW] = React.useState(null);
     React.useEffect(() => {
         setW(null);
@@ -53,7 +53,7 @@ export default function WeeklyBrief({ tag, onTheme }) {
                     <Typography component="span" variant="caption" color="text.secondary"> · {s.host} · {fmtDay(s.date)}</Typography>
                 </Typography>
             ))}
-            {w.monitor && (
+            {w.monitor && !hideMonitor && (
                 <Typography variant="body2" sx={{ mt: 1.25 }}>
                     Go deeper: <Link {...linkProps(w.monitor.url)} underline="hover">{w.monitor.label} →</Link>
                 </Typography>

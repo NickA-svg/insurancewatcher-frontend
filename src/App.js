@@ -7,13 +7,16 @@ import Litigation from "./pages/Litigation";
 import Performance from "./pages/Performance";
 import CyberMonitor from "./pages/CyberMonitor";
 import MarineMonitor from "./pages/MarineMonitor";
+import EnergyMonitor from "./pages/EnergyMonitor";
 import { usePath, tagSlug } from "./router";
 import { tagWords } from "./components/TitleTags";
 
 function App() {
     const path = usePath();
     let page;
-    if (path.startsWith('/marine-monitor')) {
+    if (path.startsWith('/energy-monitor')) {
+        page = <EnergyMonitor />;
+    } else if (path.startsWith('/marine-monitor')) {
         page = <MarineMonitor />;
     } else if (path.startsWith('/cyber-monitor')) {
         page = <CyberMonitor />;
