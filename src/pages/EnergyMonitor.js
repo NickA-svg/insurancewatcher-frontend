@@ -20,6 +20,7 @@ export const SEGMENT_STYLE = {
     midstream: { label: 'Pipelines, LNG & storage', color: '#d9822b' },
     power: { label: 'Power generation & grid', color: '#7c5cc4' },
     renewables: { label: 'Renewables & storage', color: '#2e9e6a' },
+    multi: { label: 'Energy infrastructure (several)', color: '#64748b' },
 };
 
 // Which covers a loss of this kind usually tests. General London market practice, not policy advice: wordings vary.
@@ -35,7 +36,71 @@ const COVER = {
     renewables: { base: ['Operational all risks'], breakdown: ['Serial defect', 'Business interruption'], fire: ['Business interruption'],
         weather: ['Nat cat sublimit'] },
 };
-const coversFor = (e) => { const c = COVER[e.segment] || {}; return [...(c.base || []), ...(c[e.peril || 'none'] || [])]; };
+// Attacks: energy property policies usually exclude war, so missile and drone damage lands on standalone political violence / war cover
+const coversFor = (e) => {
+    if (e.peril === 'attack') return e.conflict ? ['Political violence & war', 'War exclusion test'] : ['Terrorism & sabotage', 'Political violence'];
+    const c = COVER[e.segment] || {}; return [...(c.base || []), ...(c[e.peril || 'none'] || [])];
+};
+const LINE_COLOR = { 'Energy': '#c0392b', 'Political violence': '#7c5cc4', 'Marine': '#1f6f8b', 'Aviation': '#64748b', 'Across classes': '#111827' };
+
+function ConflictSection({ c }) {
+    const [more, setMore] = React.useState(false);
+    return (
+        <Card id="conflict" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, borderColor: '#f0c79c', bgcolor: '#fffaf4' }}>
+            <Typography variant="subtitle1" component="h2">{c.name}: energy assets hit and what it is costing insurers</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                Since {new Date(c.since + 'T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}, as reported in the headlines this site collects. Energy property policies usually exclude war, so
+                missile and drone damage falls mainly on political violence and war covers, alongside marine war for ships. Every item links to its source.
+            </Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5 }}>
+                <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>Energy assets hit · {c.assets.length}</Typography>
+                    <Box sx={{ position: 'relative', pl: 2, borderLeft: '2px solid #f0c79c' }}>
+                        {c.assets.map((a) => (
+                            <Box key={a.link} sx={{ mb: 1.25, position: 'relative' }}>
+                                <Box sx={{ position: 'absolute', left: -21, top: 5, width: 10, height: 10, borderRadius: '50%', bgcolor: (SEGMENT_STYLE[a.segment] || {}).color || '#d9822b' }} />
+                                <Link href={a.link} {...ext} underline="hover" color="inherit" sx={{ fontWeight: 500, fontSize: 14 }}>{a.title}</Link>
+                                <Typography variant="caption" color="text.secondary" component="div">
+                                    {fmtDate(a.published)} · {(SEGMENT_STYLE[a.segment] || {}).label}{a.region ? ` · ${a.region}` : ''}{a.source ? ` · ${a.source}` : ''}
+                                </Typography>
+                            </Box>
+                        ))}
+                    </Box>
+                    <Typography variant="caption" color="text.secondary" component="div">
+                        Tankers and LNG carriers hit at sea are in the <Link {...linkProps('/marine-monitor/')}>Marine War Monitor</Link>.
+                    </Typography>
+                </Box>
+                <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>What insurers are reporting</Typography>
+                    {c.losses.slice(0, more ? 30 : 6).map((l) => (
+                        <Box key={l.link} sx={{ py: 0.75, borderBottom: '1px solid #f3e4d2' }}>
+                            <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 0.25 }} flexWrap="wrap" useFlexGap>
+                                {l.figure && <Chip size="small" label={l.figure.label} sx={{ height: 20, fontSize: 11, fontWeight: 700, bgcolor: '#fdecea', color: '#8b1e1e' }} />}
+                                <Chip size="small" label={l.line} sx={{ height: 20, fontSize: 11, bgcolor: '#fff', border: `1px solid ${LINE_COLOR[l.line] || '#ccc'}`, color: LINE_COLOR[l.line] }} />
+                                <Typography variant="caption" color="text.secondary">{fmtDate(l.published)}</Typography>
+                            </Stack>
+                            <Link href={l.link} {...ext} underline="hover" color="inherit" sx={{ fontSize: 14 }}>{l.title}</Link>
+                        </Box>
+                    ))}
+                    {c.losses.length > 6 && <Chip size="small" sx={{ mt: 1 }} icon={more ? <ExpandLessIcon /> : <ExpandMoreIcon />} label={more ? 'Show fewer' : `Show all ${c.losses.length}`} onClick={() => setMore(!more)} />}
+                    {c.market.length > 0 && <>
+                        <Typography variant="body2" sx={{ fontWeight: 700, mt: 2, mb: 0.5 }}>How the market is responding</Typography>
+                        {c.market.map((m) => (
+                            <Typography key={m.link} variant="body2" sx={{ py: 0.25, fontSize: 13.5 }}>
+                                <Link href={m.link} {...ext} underline="hover" color="inherit">{m.title}</Link>
+                                <span style={{ color: '#8796a2' }}> · {fmtDate(m.published)}</span>
+                            </Typography>
+                        ))}
+                    </>}
+                </Box>
+            </Box>
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>
+                Loss figures are as each linked report states them and may cover several classes; early estimates often move. Covers described are
+                general market practice, not advice: wordings vary, and war, terrorism and cyber exclusions decide much of who pays.
+            </Typography>
+        </Card>
+    );
+}
 
 const OFFSHORE_COLOR = { fires: '#c0392b', gas_releases: '#d9822b', spills: '#1f6f8b', explosions: '#7c5cc4', loss_of_well_control: '#111827', collisions: '#64748b', fatalities: '#8b1e3f' };
 
@@ -100,6 +165,7 @@ function EventRow({ e }) {
                     <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
                         {e.loss && <Chip size="small" component="a" clickable href={e.loss.link} {...ext}
                             label={`Market loss reported: ${e.loss.label}`} sx={{ height: 20, fontSize: 11, bgcolor: '#fdecea', color: '#8b1e1e', fontWeight: 600 }} />}
+                        {e.conflict && <Chip size="small" component="a" clickable href="#conflict" label="Middle East conflict" sx={{ height: 20, fontSize: 11, bgcolor: '#fff1e0', color: '#8a4b0b', fontWeight: 600 }} />}
                         {coversFor(e).map((c) => <Chip key={c} size="small" label={c} sx={{ height: 20, fontSize: 11, bgcolor: '#f3f6f8' }} />)}
                         {more > 0 && <Chip size="small" onClick={() => setOpen(!open)} icon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                             label={`${more} more report${more > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: 11 }} />}
@@ -161,11 +227,15 @@ export default function EnergyMonitor() {
             </Card>
 
             <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
+                {d.conflict && <Tile value={t.conflict_largest || t.conflict_assets} label="Middle East conflict"
+                    sub={`${t.conflict_assets} energy assets hit${t.conflict_largest ? ' · largest loss figure reported' : ''}`} color="#b45309" />}
                 <Tile value={t.events12} label="Energy loss events" sub={`last 12 months · ${t.with_figure12} with a market-loss figure`} color="#c0392b" />
                 {brent && <Tile value={`$${Math.round(brent.latest.value)}`} label="Brent crude" sub={`${monthLabel(brent.latest.month)} average · ${pct(brent.change_pct)} on a year`} color="#1f6f8b" />}
                 {ppi && <Tile value={pct(Math.round(ppi.since_base_pct))} label="Oilfield equipment costs" sub="since Jan 2020 · US producer prices" color="#d9822b" />}
                 {t.momentum && <Tile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Energy rate momentum" sub={`${t.momentum.quarter} · ${t.momentum.signals} rate headlines`} color={t.momentum.value > 0 ? '#d9822b' : '#3b82c4'} />}
             </Stack>
+
+            {d.conflict && <ConflictSection c={d.conflict} />}
 
             <WeeklyBrief tag="Energy" hideMonitor onTheme={() => navigate('/news/energy/')} />
 
