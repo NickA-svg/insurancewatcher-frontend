@@ -79,30 +79,40 @@
     justify-content: center;
 }
 
-.scroller {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    z-index: 20;
-}
-
 .site-footer {
-    text-align: center;
     color: #5b6b78;
     font-size: 13px;
-    padding: 24px 16px 40px;
+    padding: 32px 16px 96px;
+    border-top: 1px solid #e3e9ee;
+    margin-top: 24px;
+    background: #fff;
+}
+.footer-cols {
+    max-width: 920px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 24px 32px;
+    text-align: left;
+}
+.footer-col { display: flex; flex-direction: column; gap: 6px; }
+.footer-col h2 { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0f1f2b; margin: 0 0 4px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.footer-note { max-width: 920px; margin: 24px auto 0; line-height: 1.55; font-size: 12px; color: #6b7b88; text-align: left; }
+.site-footer a { color: #5b6b78; text-decoration: none; }
+.site-footer a:hover, .site-footer a:focus-visible { color: #0f1f2b; text-decoration: underline; }
+@media (max-width: 700px) {
+    .footer-cols { grid-template-columns: 1fr 1fr; }
+    .footer-col-wide { grid-column: 1 / -1; }
 }
 
-.footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 14px;
-    max-width: 920px;
-    margin: 0 auto 12px;
-}
-.footer-links a, .site-footer a { color: #5b6b78; text-decoration: none; }
-.footer-links a:hover, .site-footer a:hover { text-decoration: underline; }
+/* Accessibility: keyboard users can jump past the header; focus is always visible */
+.skip-link { position: absolute; left: 12px; top: -48px; z-index: 2000; background: #0f1f2b; color: #fff; padding: 8px 14px;
+    border-radius: 8px; font-weight: 600; text-decoration: none; transition: top 120ms; }
+.skip-link:focus { top: 12px; }
+main:focus { outline: none; }
+a:focus-visible, button:focus-visible { outline: 2px solid #22b8b1; outline-offset: 2px; }
+[id] { scroll-margin-top: 16px; }
 
 .event-row { cursor: pointer; }
 .event-row:hover .MuiCard-root { border-color: #22b8b1; }
@@ -112,6 +122,4 @@
 .perf-table td { padding: 6px 8px; border-bottom: 1px solid #f0f3f5; vertical-align: top; }
 .perf-table td:nth-child(-n+3) { white-space: nowrap; }
 
-.nav-links { scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
-.nav-links::-webkit-scrollbar { display: none; }
-@media (min-width: 700px) { .nav-links { -webkit-mask-image: none; mask-image: none; } }
+

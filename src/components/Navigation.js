@@ -1,48 +1,121 @@
 import * as React from 'react';
-import { AppBar, Box, Button, Toolbar } from '@mui/material';
+import { AppBar, Box, Button, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, ListSubheader, Menu, MenuItem, Toolbar, Tooltip, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
+import MenuIcon from '@mui/icons-material/Menu';
+import CloseIcon from '@mui/icons-material/Close';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import BrandLogo from './BrandLogo';
-import { linkProps } from '../router';
+import { linkProps, navigate } from '../router';
 
-function NavLink({ to, active, children }) {
+// One list drives the desktop bar, the Monitors menu and the phone drawer, so they never drift apart.
+export const MONITORS = [
+    { to: '/cat-monitor/', label: 'Cat Monitor', blurb: 'Natural catastrophes and loss estimates', dot: '#c0392b' },
+    { to: '/cyber-monitor/', label: 'Cyber', blurb: 'Exploited vulnerabilities and breaches', dot: '#7c5cc4' },
+    { to: '/marine-monitor/', label: 'Marine War', blurb: 'Attacks on shipping and war risk', dot: '#1f6f8b' },
+    { to: '/energy-monitor/', label: 'Energy', blurb: 'Energy losses, offshore safety, prices', dot: '#d9822b' },
+    { to: '/contingency-monitor/', label: 'Contingency', blurb: 'Cancelled and postponed live events', dot: '#2e9e6a' },
+];
+const DATA = [
+    { to: '/market-performance/', label: 'Performance', long: 'Market performance' },
+    { to: '/securities-class-actions/', label: 'Class actions', long: 'Securities class actions' },
+];
+const MAIL = 'mailto:insurancewatcher@outlook.com';
+
+const isNews = (path) => path === '/' || path.startsWith('/news');
+const on = (path, to) => path.startsWith(to);
+
+function BarLink({ to, active, children, ...rest }) {
     return (
-        <Button {...linkProps(to)} color="inherit" size="small"
-            sx={{ opacity: active ? 1 : 0.75, borderBottom: active ? '2px solid #3dd2cc' : '2px solid transparent', borderRadius: 0, px: { xs: 0.5, sm: 0.75 }, minWidth: 0, whiteSpace: 'nowrap', flexShrink: 0, fontSize: { sm: '0.8rem' } }}>
+        <Button {...(to ? linkProps(to) : {})} {...rest} color="inherit" size="small" aria-current={active ? 'page' : undefined}
+            sx={{ opacity: active ? 1 : 0.8, fontWeight: active ? 700 : 500, borderRadius: 0, px: 1.25, minWidth: 0, whiteSpace: 'nowrap',
+                height: 68, borderBottom: '3px solid', borderColor: active ? '#3dd2cc' : 'transparent',
+                '&:hover': { opacity: 1, bgcolor: 'rgba(255,255,255,0.06)' },
+                '&:focus-visible': { outline: '2px solid #3dd2cc', outlineOffset: -4 } }}>
             {children}
         </Button>
     );
 }
 
 export default function NavigationBar({ path = '/' }) {
-    const onCat = path.startsWith('/cat-monitor');
-    const onLit = path.startsWith('/securities-class-actions');
-    const onPerf = path.startsWith('/market-performance');
-    const onCyber = path.startsWith('/cyber-monitor');
-    const onMarine = path.startsWith('/marine-monitor');
-    const onEnergy = path.startsWith('/energy-monitor');
-    const onContingency = path.startsWith('/contingency-monitor');
+    const [menuEl, setMenuEl] = React.useState(null);
+    const [drawer, setDrawer] = React.useState(false);
+    const onMonitor = MONITORS.find((m) => on(path, m.to));
+    const go = (to) => (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault(); setMenuEl(null); setDrawer(false); navigate(to);
+    };
+
     return (
-        <AppBar position="static" color="primary" elevation={0}>
-            <Toolbar sx={{ maxWidth: 952, width: '100%', mx: 'auto', gap: { xs: 1, sm: 2 }, minHeight: { xs: 60, sm: 68 } }}>
-                <Box component="a" {...linkProps('/')} aria-label="InsuranceWatcher home" sx={{ display: 'flex', flexShrink: 0, textDecoration: 'none' }}>
+        <AppBar position="static" color="primary" elevation={0} component="header">
+            <Toolbar sx={{ maxWidth: 952, width: '100%', mx: 'auto', gap: 1, minHeight: { xs: 60, md: 68 }, px: { xs: 2, md: 2 } }}>
+                <Box component="a" {...linkProps('/')} aria-label="InsuranceWatcher home" sx={{ display: 'flex', flexShrink: 0, textDecoration: 'none', mr: { md: 2 } }}>
                     <BrandLogo />
                 </Box>
-                <Box className="nav-links" sx={{ display: 'flex', gap: 0.25, ml: { xs: 0.5, sm: 1 }, minWidth: 0, overflowX: 'auto', flexShrink: 1 }}>
-                    <NavLink to="/" active={!onCat && !onLit && !onPerf && !onCyber && !onMarine && !onEnergy && !onContingency}>News</NavLink>
-                    <NavLink to="/cat-monitor/" active={onCat}>Cat Monitor</NavLink>
-                    <NavLink to="/cyber-monitor/" active={onCyber}>Cyber</NavLink>
-                    <NavLink to="/marine-monitor/" active={onMarine}>Marine</NavLink>
-                    <NavLink to="/energy-monitor/" active={onEnergy}>Energy</NavLink>
-                    <NavLink to="/contingency-monitor/" active={onContingency}>Contingency</NavLink>
-                    <NavLink to="/market-performance/" active={onPerf}>Performance</NavLink>
-                    <NavLink to="/securities-class-actions/" active={onLit}>Class actions</NavLink>
+
+                {/* Desktop and tablet landscape: four items, monitors grouped */}
+                <Box component="nav" aria-label="Main" sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'stretch' }}>
+                    <BarLink to="/" active={isNews(path)}>News</BarLink>
+                    <BarLink active={!!onMonitor} aria-haspopup="true" aria-expanded={Boolean(menuEl)} aria-controls="monitors-menu"
+                        onClick={(e) => setMenuEl(e.currentTarget)} endIcon={<KeyboardArrowDownIcon sx={{ transition: 'transform 150ms', transform: menuEl ? 'rotate(180deg)' : 'none' }} />}>
+                        {onMonitor ? `Monitors · ${onMonitor.label}` : 'Monitors'}
+                    </BarLink>
+                    {DATA.map((d) => <BarLink key={d.to} to={d.to} active={on(path, d.to)}>{d.label}</BarLink>)}
                 </Box>
+                <Menu id="monitors-menu" anchorEl={menuEl} open={Boolean(menuEl)} onClose={() => setMenuEl(null)}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }} transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+                    slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 2, minWidth: 300, boxShadow: '0 12px 32px rgba(15,31,43,0.18)' } } }}>
+                    {MONITORS.map((m) => (
+                        <MenuItem key={m.to} component="a" href={m.to} onClick={go(m.to)} selected={on(path, m.to)} sx={{ py: 1, gap: 1.5, alignItems: 'flex-start' }}>
+                            <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: m.dot, mt: '6px', flexShrink: 0 }} />
+                            <Box>
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>{m.label === 'Cat Monitor' ? m.label : `${m.label} Monitor`}</Typography>
+                                <Typography variant="caption" color="text.secondary">{m.blurb}</Typography>
+                            </Box>
+                        </MenuItem>
+                    ))}
+                </Menu>
+
                 <Box sx={{ flexGrow: 1 }} />
-                <Button variant="outlined" color="inherit" size="small" href="mailto:insurancewatcher@outlook.com" aria-label="Contact"
-                    title="Contact" sx={{ borderColor: 'rgba(255,255,255,0.4)', display: { xs: 'none', sm: 'inline-flex' }, minWidth: 0, px: 1, flexShrink: 0 }}>
-                    <MailOutlineIcon fontSize="small" />
-                </Button>
+                <Tooltip title="Contact us">
+                    <IconButton href={MAIL} color="inherit" aria-label="Contact us" sx={{ display: { xs: 'none', md: 'inline-flex' }, border: '1px solid rgba(255,255,255,0.35)', borderRadius: 2, p: 0.75 }}>
+                        <MailOutlineIcon fontSize="small" />
+                    </IconButton>
+                </Tooltip>
+
+                {/* Phones and narrow tablets: one menu button, everything in a drawer */}
+                <IconButton color="inherit" aria-label="Open menu" onClick={() => setDrawer(true)} sx={{ display: { xs: 'inline-flex', md: 'none' }, mr: -1 }}>
+                    <MenuIcon />
+                </IconButton>
             </Toolbar>
+
+            <Drawer anchor="right" open={drawer} onClose={() => setDrawer(false)} PaperProps={{ sx: { width: 300, maxWidth: '86vw' } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.25, bgcolor: '#0f1f2b', color: '#fff' }}>
+                    <BrandLogo />
+                    <IconButton color="inherit" aria-label="Close menu" onClick={() => setDrawer(false)}><CloseIcon /></IconButton>
+                </Box>
+                <List component="nav" aria-label="Main" sx={{ py: 0 }}>
+                    <ListItemButton component="a" href="/" onClick={go('/')} selected={isNews(path)}><ListItemText primary="News" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
+                    <Divider />
+                    <ListSubheader sx={{ lineHeight: '36px' }}>Monitors</ListSubheader>
+                    {MONITORS.map((m) => (
+                        <ListItemButton key={m.to} component="a" href={m.to} onClick={go(m.to)} selected={on(path, m.to)} sx={{ gap: 1.5, alignItems: 'flex-start' }}>
+                            <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: m.dot, mt: '7px', flexShrink: 0 }} />
+                            <ListItemText primary={m.label === 'Cat Monitor' ? m.label : `${m.label} Monitor`} secondary={m.blurb} primaryTypographyProps={{ fontWeight: 600, fontSize: 15 }} secondaryTypographyProps={{ fontSize: 12.5 }} />
+                        </ListItemButton>
+                    ))}
+                    <Divider />
+                    <ListSubheader sx={{ lineHeight: '36px' }}>Data</ListSubheader>
+                    {DATA.map((d) => (
+                        <ListItemButton key={d.to} component="a" href={d.to} onClick={go(d.to)} selected={on(path, d.to)}>
+                            <ListItemText primary={d.long} primaryTypographyProps={{ fontWeight: 600, fontSize: 15 }} />
+                        </ListItemButton>
+                    ))}
+                    <Divider />
+                    <ListItemButton component="a" href={MAIL} sx={{ gap: 1.5 }}>
+                        <MailOutlineIcon fontSize="small" color="action" /><ListItemText primary="Contact us" />
+                    </ListItemButton>
+                </List>
+            </Drawer>
         </AppBar>
     );
 }

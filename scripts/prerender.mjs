@@ -43,11 +43,11 @@ body{margin:0;background:#f4f6f8}
 .pre{font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#14212b;line-height:1.45;min-height:100vh;display:flex;flex-direction:column}
 .pre a{color:#14212b}
 .pre-top{background:#122d42;color:#fff}
-.pre-top-in{max-width:920px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.pre-top-in{max-width:920px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:22px;flex-wrap:nowrap;min-height:44px}
 .pre-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff!important}
 .pre-brand b{font-size:20px;font-weight:800;letter-spacing:-.02em}.pre-brand b span{color:#3dd2cc}
 .pre-brand small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6);font-weight:600}
-.pre-links{display:flex;gap:16px;flex-wrap:wrap}.pre-links a{color:rgba(255,255,255,.8)!important;text-decoration:none;font-size:14px;font-weight:500;padding:4px 0;border-bottom:2px solid transparent}
+.pre-links{display:flex;gap:14px;flex-wrap:nowrap;overflow:hidden;min-width:0}.pre-links a{white-space:nowrap;color:rgba(255,255,255,.8)!important;text-decoration:none;font-size:13.5px;font-weight:500;padding:4px 0;border-bottom:2px solid transparent}
 .pre-links a.on{color:#fff!important;border-color:#3dd2cc}
 .pre-main{max-width:920px;width:100%;box-sizing:border-box;margin:0 auto;padding:24px 16px 40px;flex:1}
 .pre h1{font-size:30px;letter-spacing:-.02em;margin:4px 0 6px}.pre h2{font-size:19px;margin:28px 0 10px}
@@ -68,7 +68,8 @@ body{margin:0;background:#f4f6f8}
 .pre-foot{border-top:1px solid #e3e8ec;background:#fff}
 .pre-foot-in{max-width:920px;margin:0 auto;padding:18px 16px;font-size:12.5px;color:#5b6b78}
 .pre-foot a{color:#5b6b78;margin-right:14px}
-@media (max-width:600px){.pre h1{font-size:24px}.pre-links{gap:12px}.pre-links a{font-size:13px}.pre-main{padding-top:18px}}
+@media (max-width:900px){.pre-links{display:none}}
+@media (max-width:600px){.pre h1{font-size:24px}.pre-main{padding-top:18px}}
 </style>`;
 const MARK = `<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f1f2b"/><path d="M7 32 Q32 8 57 32 Q32 56 7 32 Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#13303f" stroke="#3dd2cc" stroke-width="2.6"/><circle cx="32" cy="32" r="2.6" fill="#3dd2cc"/><circle cx="35.6" cy="26" r="1.9" fill="#f0a35b"/></svg>`;
 const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/energy-monitor/', 'Energy'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Performance'], ['/securities-class-actions/', 'Class actions']];

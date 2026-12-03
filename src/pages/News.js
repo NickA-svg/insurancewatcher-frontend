@@ -5,7 +5,6 @@ import { useInfiniteQuery } from "react-query";
 import NewsCard from '../components/NewsCard';
 import Tags from '../components/TitleTags';
 import SearchBar from '../components/SearchBar';
-import ScrollButton from '../components/ScrollComponent';
 import Responses from '../services/GetResponse';
 import EventMap from '../components/EventMap';
 import { linkProps, navigate, setPageMeta, tagSlug } from '../router';
@@ -176,7 +175,6 @@ export default function Home({ tag = "All" }) {
                     ))}
                 </InfiniteScroll>
             )}
-            <ScrollButton />
         </div>
     )
 }
