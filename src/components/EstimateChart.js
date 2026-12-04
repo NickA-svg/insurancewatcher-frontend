@@ -25,7 +25,7 @@ export default function EstimateChart({ estimates, height = 240 }) {
     const ymax = Math.ceil(rawMax / step) * step;
     const x = (t) => m.l + ((t - t0) / (t1 - t0 || 1)) * (width - m.l - m.r);
     const y = (v) => height - m.b - (v / ymax) * (height - m.t - m.b);
-    const fmtV = (v) => `${cur}${v >= 10 ? v.toFixed(0) : v.toFixed(1)}bn`;
+    const fmtV = (v) => (v < 1 ? `${cur}${Math.round(v * 1000)}m` : `${cur}${v >= 10 ? v.toFixed(0) : v.toFixed(1)}bn`);
     const ticks = [];
     for (let v = 0; v <= ymax + 1e-9; v += step) ticks.push(v);
     const dates = [];
@@ -66,11 +66,11 @@ export default function EstimateChart({ estimates, height = 240 }) {
                 <Box sx={{ fontSize: 12, color: '#5b6b78', mt: 0.5 }}>
                     Also published in other currencies (not plotted):{' '}
                     {others.map((e, i) => {
-                        const v = (n) => (n / 1e9 >= 10 ? (n / 1e9).toFixed(0) : (n / 1e9).toFixed(1));
+                        const v = (n) => (n < 1e9 ? `${Math.round(n / 1e6)}m` : `${n / 1e9 >= 10 ? (n / 1e9).toFixed(0) : (n / 1e9).toFixed(1)}bn`);
                         return (
                             <React.Fragment key={i}>{i > 0 && ' · '}
                                 <a href={e.link} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
-                                    {sym(e.currency)}{v(e.low)}{e.high > e.low ? `–${v(e.high)}` : ''}bn, {e.estimator || e.host}, {new Date(e.published + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                    {sym(e.currency)}{v(e.low)}{e.high > e.low ? `–${v(e.high)}` : ''}, {e.estimator || e.host}, {new Date(e.published + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                                 </a>
                             </React.Fragment>
                         );

@@ -26,7 +26,10 @@ const latestRange = (estimates) => {
     const kept = same.filter((e) => e.high >= 0.25 * top);
     return { lo: Math.min(...kept.map((e) => e.low)), hi: Math.max(...kept.map((e) => e.high)), currency };
 };
-const range = (lo, hi, c) => (lo === null || lo === undefined ? null : lo === hi ? `${curSym(c)}${bn(lo)}bn` : `${curSym(c)}${bn(lo)}–${bn(hi)}bn`);
+// under a billion reads as millions ('CAD 770m', not 'CAD 0.8bn')
+const amt = (v) => (v < 1e9 ? `${Math.round(v / 1e6)}m` : `${bn(v)}bn`);
+const range = (lo, hi, c) => (lo === null || lo === undefined ? null : lo === hi ? `${curSym(c)}${amt(lo)}`
+    : hi < 1e9 || lo >= 1e9 ? `${curSym(c)}${amt(lo).replace(/[mn]+$|bn$/, '')}–${amt(hi)}` : `${curSym(c)}${amt(lo)}–${amt(hi)}`);
 
 function AlertDot({ alert }) {
     if (!alert) return null;
