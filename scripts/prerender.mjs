@@ -72,14 +72,14 @@ body{margin:0;background:#f4f6f8}
 @media (max-width:600px){.pre h1{font-size:24px}.pre-main{padding-top:18px}}
 </style>`;
 const MARK = `<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f1f2b"/><path d="M7 32 Q32 8 57 32 Q32 56 7 32 Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#13303f" stroke="#3dd2cc" stroke-width="2.6"/><circle cx="32" cy="32" r="2.6" fill="#3dd2cc"/><circle cx="35.6" cy="26" r="1.9" fill="#f0a35b"/></svg>`;
-const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/energy-monitor/', 'Energy'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Performance'], ['/securities-class-actions/', 'Class actions']];
+const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/energy-monitor/', 'Energy'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Performance'], ['/securities-class-actions/', 'Class actions'], ['/insurance-m-and-a/', 'M&A']];
 const header = (urlPath) => {
     const on = (href) => (href === '/' ? !SECTIONS.slice(1).some(([h]) => urlPath.startsWith(h)) : urlPath.startsWith(href));
     return `<header class="pre-top"><div class="pre-top-in"><a class="pre-brand" href="/">${MARK}<span><b>Insurance<span>Watcher</span></b><small>Market intelligence</small></span></a>
 <div class="pre-links">${SECTIONS.map(([h, l]) => `<a href="${h}"${on(h) ? ' class="on"' : ''}>${l}</a>`).join('')}</div></div></header>`;
 };
 const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in">InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; energy data from the US EIA, BSEE and BLS. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
-<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/energy-monitor/">Energy Insurance Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
+<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/energy-monitor/">Energy Insurance Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
 
 // schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
 // dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
@@ -166,7 +166,7 @@ async function main() {
                 }
             } catch { /* brief optional */ }
             page({ urlPath: `/news/${slug(t)}/`, title: newsTitle(t), description: newsDescription(t),
-                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(t)} headlines, the themes rising this week, rate momentum and the events moving the market.</p>${brief}${navHtml}${articleList(rows)}${cycle}`,
+                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(t)} headlines, the themes rising this week, rate momentum and the events moving the market.</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
                 jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: newsLabel(t), url: `${SITE}/news/${slug(t)}/` } });
             urls.push({ loc: `/news/${slug(t)}/`, priority: '0.8', changefreq: 'hourly' });
         } catch (e) { console.warn(`prerender ${t}:`, e.message); }
@@ -317,6 +317,37 @@ async function main() {
                 description: 'US securities class actions and derivative suits compiled from public law-firm announcements.' }) });
         urls.push({ loc: '/securities-class-actions/', priority: '0.9', changefreq: 'hourly' });
     } catch (e) { console.warn('prerender litigation:', e.message); }
+
+    // Insurance M&A deal tracker, and one page per buyer with three or more deals
+    try {
+        const dl = await getJSON('deals');
+        const money = (v, c) => (v == null ? '' : v >= 1e9 ? `${sym(c)}${(v / 1e9).toFixed(1).replace(/\.0$/, '')}bn` : `${sym(c)}${Math.round(v / 1e6)}m`);
+        const dealLi = (d, buyer = true) => `<li>${buyer ? `<a href="/insurance-m-and-a/${d.acquirer_slug}/">${esc(d.acquirer)}</a> acquires ` : ''}${esc(d.target)}${d.value ? ` · ${money(d.value, d.currency)}` : ''}<small>${fmtDate(d.first_seen)}${d.segment ? ' · ' + esc(d.segment) : ''}${d.country ? ' · ' + esc(d.country) : ''} · ${esc(dl.status_labels[d.status] || d.status)} · <a href="${esc(d.latest_link)}" rel="noopener">${esc(host(d.latest_link))}</a></small></li>`;
+        const tr = dl.pace.trend;
+        const pace = tr ? (tr.significant ? `Dealmaking has ${tr.pct_per_quarter < 0 ? 'slowed' : 'picked up'} about ${Math.abs(tr.pct_per_quarter)}% a quarter over ${tr.from}–${tr.to} (95% CI ${tr.ci[0]}% to ${tr.ci[1]}%), measured on sources read throughout.` : `No significant change in the pace of dealmaking over ${tr.from}–${tr.to}.`) : '';
+        const topLi = dl.top_acquirers.map((t) => `<li><a href="/insurance-m-and-a/${t.slug}/">${esc(t.acquirer)}</a><small>${t.deals} deals in the last 12 months</small></li>`).join('');
+        const segRows = dl.segments.map((x) => `<tr><td>${esc(x.segment)}</td><td>${x.deals}</td><td>${Math.round((100 * x.deals) / dl.last12.deals)}%</td></tr>`).join('');
+        page({ urlPath: '/insurance-m-and-a/', title: 'Insurance M&A tracker: broker, MGA and insurer deals · InsuranceWatcher',
+            description: 'Every insurance M&A deal we can find in the news: who is buying brokers, MGAs and insurers, the most active acquirers, deal prices where published, and whether the pace is changing.',
+            body: `<h1>Insurance M&amp;A tracker</h1><p>Who is buying brokers, MGAs and insurers: ${dl.last12.deals} insurance deals in the last 12 months from ${dl.last12.buyers} buyers, one record per deal, each linked to its reports.${pace ? ' ' + esc(pace) : ''}</p><h2>Most active buyers</h2><ul>${topLi}</ul><h2>What's being bought (last 12 months)</h2><table><tr><th>Segment</th><th>Deals</th><th>Share</th></tr>${segRows}</table>${dl.largest.length ? `<h2>Largest deals with a published price</h2><ul>${dl.largest.map((d) => dealLi(d)).join('')}</ul>` : ''}<h2>Latest deals</h2><ul>${dl.deals.slice(0, 40).map((d) => dealLi(d)).join('')}</ul><p><small>${esc(dl.method)}</small></p>`,
+            jsonld: dataset({ name: 'Insurance M&A deal tracker', url: `${SITE}/insurance-m-and-a/`,
+                description: 'Insurance mergers and acquisitions (brokers, MGAs, insurers, reinsurers) compiled from news headlines, one record per deal, linked to sources.' }) });
+        urls.push({ loc: '/insurance-m-and-a/', priority: '0.9', changefreq: 'daily' });
+        const buyers = await getJSON('deals/acquirers');
+        for (const b of buyers.slice(0, 300)) {
+            try {
+                const a = await getJSON(`deals/acquirer/${encodeURIComponent(b.slug)}`);
+                const segs = a.segments.slice(0, 3).map((x) => `${esc(x.segment.toLowerCase())} (${x.deals})`).join(', ');
+                const yrs = a.by_year.map((y) => `<tr><td>${y.year}</td><td>${y.deals}</td></tr>`).join('');
+                page({ urlPath: `/insurance-m-and-a/${b.slug}/`, title: `${a.acquirer} acquisitions: insurance M&A deals since ${String(a.first).slice(0, 4)} · InsuranceWatcher`,
+                    description: `${a.total} insurance deals by ${a.acquirer} tracked from the news since ${String(a.first).slice(0, 4)}, ${a.last12} in the last 12 months: brokers, MGAs and insurers bought, each linked to its source.`,
+                    body: `<p><a href="/insurance-m-and-a/">← Insurance M&amp;A tracker</a></p><h1>${esc(a.acquirer)} acquisitions</h1><p>${a.total} insurance deals by ${esc(a.acquirer)} tracked since ${fmtDate(a.first)}, ${a.last12} in the last 12 months. Mostly: ${segs}.</p><h2>Deals by year</h2><table><tr><th>Year</th><th>Deals</th></tr>${yrs}</table><h2>Deals</h2><ul>${a.deals.map((d) => dealLi(d, false)).join('')}</ul><p><small>Built from the M&amp;A headlines InsuranceWatcher collects; counts reflect the sources read, which have grown over time.</small></p>`,
+                    jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${a.acquirer} acquisitions`, url: `${SITE}/insurance-m-and-a/${b.slug}/`,
+                        isPartOf: { '@type': 'CollectionPage', name: 'Insurance M&A tracker', url: `${SITE}/insurance-m-and-a/` } } });
+                urls.push({ loc: `/insurance-m-and-a/${b.slug}/`, priority: '0.6', changefreq: 'weekly' });
+            } catch (e) { console.warn(`prerender buyer ${b.slug}:`, e.message); }
+        }
+    } catch (e) { console.warn('prerender deals:', e.message); }
 
     fs.writeFileSync(path.join(BUILD, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`);
     fs.writeFileSync(path.join(BUILD, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /social/\n\nSitemap: ${SITE}/sitemap.xml\n`);

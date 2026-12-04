@@ -9,6 +9,7 @@ import CyberMonitor from "./pages/CyberMonitor";
 import MarineMonitor from "./pages/MarineMonitor";
 import EnergyMonitor from "./pages/EnergyMonitor";
 import ContingencyMonitor from "./pages/ContingencyMonitor";
+import DealTracker from "./pages/DealTracker";
 import { usePath, tagSlug } from "./router";
 import { tagWords } from "./components/TitleTags";
 
@@ -25,6 +26,8 @@ function App() {
         page = <CyberMonitor />;
     } else if (path.startsWith('/market-performance')) {
         page = <Performance />;
+    } else if (path.startsWith('/insurance-m-and-a')) {
+        page = <DealTracker slug={path.split('/')[2] || null} />;
     } else if (path.startsWith('/securities-class-actions')) {
         page = <Litigation />;
     } else if (path.startsWith('/cat-monitor')) {

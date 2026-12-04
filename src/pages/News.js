@@ -74,6 +74,38 @@ function LatestSuits() {
     );
 }
 
+// On the M&A news page, the latest deals (one line per deal, not per headline) and a way into the tracker.
+function LatestDeals() {
+    const [d, setD] = React.useState(null);
+    React.useEffect(() => {
+        let cancelled = false;
+        fetch(process.env.REACT_APP_API_KEY.concat("deals"))
+            .then((r) => (r.ok ? r.json() : Promise.reject()))
+            .then((x) => { if (!cancelled) setD(x); })
+            .catch(() => {});
+        return () => { cancelled = true; };
+    }, []);
+    if (!d || !d.deals.length) return null;
+    const top = d.top_acquirers.slice(0, 3).map((t) => `${t.acquirer} (${t.deals})`).join(', ');
+    return (
+        <Card sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
+            <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1} sx={{ mb: 0.5 }}>
+                <Typography variant="subtitle1">Latest insurance deals</Typography>
+                <Link {...linkProps('/insurance-m-and-a/')} underline="hover" sx={{ flexShrink: 0, fontSize: 14 }}>Deal tracker →</Link>
+            </Stack>
+            {d.deals.slice(0, 5).map((x) => (
+                <Typography key={x.deal_id} variant="body2" sx={{ py: 0.3 }}>
+                    <b>{x.acquirer}</b> acquires {x.target}{x.segment ? ` · ${x.segment}` : ''}
+                    <Typography component="span" variant="caption" color="text.secondary"> · {new Date(String(x.first_seen) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</Typography>
+                </Typography>
+            ))}
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+                {d.last12.deals} deals in the last 12 months{top ? `; most active: ${top}` : ''}.
+            </Typography>
+        </Card>
+    );
+}
+
 export default function Home({ tag = "All" }) {
     const [searchQuery, setSearchQueryRaw] = React.useState("All");
     // a market event picked on the chart: its coverage comes from the event's own search phrases and dates
@@ -133,6 +165,7 @@ export default function Home({ tag = "All" }) {
                 <SearchBar key={searchQuery === "All" ? "empty" : searchQuery} initial={searchQuery === "All" ? "" : searchQuery.replaceAll("+", " ")} setSearchQuery={setSearchQuery} />
             </div>
 
+            {tag === "M&A" && !searching && <LatestDeals />}
             {tag !== "All" && !searching && <WeeklyBrief tag={tag} onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
             <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
             {MAP_TAGS.includes(tag) && <RecentCatMap />}

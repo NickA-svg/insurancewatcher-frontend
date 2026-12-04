@@ -18,6 +18,7 @@ export const MONITORS = [
 const DATA = [
     { to: '/market-performance/', label: 'Performance', long: 'Market performance' },
     { to: '/securities-class-actions/', label: 'Class actions', long: 'Securities class actions' },
+    { to: '/insurance-m-and-a/', label: 'M&A', long: 'Insurance M&A tracker' },
 ];
 const MAIL = 'mailto:insurancewatcher@outlook.com';
 
