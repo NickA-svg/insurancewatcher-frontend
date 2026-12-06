@@ -154,8 +154,10 @@ async function main() {
                 if (ev.length) cycle = `<h2>Market-moving events for ${esc(t)}</h2><ul>${ev.map((e) => `<li>${esc(e.label)} <small>${fmtDate(e.date)}</small></li>`).join('')}</ul>`;
             } catch { /* market data optional */ }
             let brief = '';
+            let week = null;
             try {
                 const w = await getJSON(`weekly/${encodeURIComponent(t)}`);
+                week = w;
                 if (w.headlines) {
                     const v = w.volume && w.volume.significant ? `${w.volume.direction} than usual (${w.volume.ratio.toFixed(1)}× the 12-week average)` : `about the usual level (12-week average: ${Math.round(w.weekly_avg)} a week)`;
                     const themes = w.themes.length ? ` Rising in coverage: ${w.themes.map((x) => esc(x.label)).join(', ')}.` : '';
@@ -165,7 +167,7 @@ async function main() {
                     brief = `<h2>This week</h2><p>${fmtDate(w.from)} to ${fmtDate(w.to)}: ${w.headlines} headlines, ${v}.${themes}</p>${rate}<ul>${stories}</ul>${more}`;
                 }
             } catch { /* brief optional */ }
-            page({ urlPath: `/news/${slug(t)}/`, title: newsTitle(t), description: newsDescription(t),
+            page({ urlPath: `/news/${slug(t)}/`, title: newsTitle(t, week), description: newsDescription(t, week),
                 body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(t)} headlines, the themes rising this week, rate momentum and the events moving the market.</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
                 jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: newsLabel(t), url: `${SITE}/news/${slug(t)}/` } });
             urls.push({ loc: `/news/${slug(t)}/`, priority: '0.8', changefreq: 'hourly' });

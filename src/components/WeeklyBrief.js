@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Card, Chip, Link, Stack, Typography } from '@mui/material';
-import { linkProps } from '../router';
+import { linkProps, setPageMeta } from '../router';
+import { newsDescription, newsTitle } from '../newsLabels';
 
 // "This week" brief at the top of a line-of-business news page (API: /weekly/<tag>, app/components/get_weekly.py).
 // Volume is only called busier or quieter than usual when that is statistically significant.
@@ -9,12 +10,14 @@ const API = process.env.REACT_APP_API_KEY;
 const fmtDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const pct = (lo, hi) => (lo === hi ? `${lo > 0 ? '+' : ''}${lo}%` : `${lo > 0 ? '+' : ''}${lo}% to ${hi > 0 ? '+' : ''}${hi}%`);
 
-export default function WeeklyBrief({ tag, onTheme, hideMonitor = false }) {
+export default function WeeklyBrief({ tag, onTheme, hideMonitor = false, setsMeta = false }) {
     const [w, setW] = React.useState(null);
     React.useEffect(() => {
         setW(null);
         fetch(`${API}weekly/${encodeURIComponent(tag)}`).then((r) => (r.ok ? r.json() : null)).then(setW).catch(() => {});
     }, [tag]);
+    // keep the browser title the same as the prerendered page's, which carries this week's figures
+    React.useEffect(() => { if (setsMeta && w && w.headlines) setPageMeta(newsTitle(tag, w), newsDescription(tag, w)); }, [w, tag, setsMeta]);
     if (!w || !w.headlines) return null;
     const v = w.volume;
     const volumeText = v && v.significant

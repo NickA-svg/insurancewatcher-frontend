@@ -166,7 +166,7 @@ export default function Home({ tag = "All" }) {
             </div>
 
             {tag === "M&A" && !searching && <LatestDeals />}
-            {tag !== "All" && !searching && <WeeklyBrief tag={tag} onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
+            {tag !== "All" && !searching && <WeeklyBrief tag={tag} setsMeta onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
             <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
             {MAP_TAGS.includes(tag) && <RecentCatMap />}
             {tag === "Financial Lines" && <LatestSuits />}

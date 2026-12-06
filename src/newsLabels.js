@@ -13,7 +13,18 @@ const LABELS = {
 
 export const newsLabel = (tag) => LABELS[tag] || `${tag} insurance news`;
 
-export const newsTitle = (tag) => `${newsLabel(tag)} today: this week's briefing · InsuranceWatcher`;
+// With this week's brief (API /weekly/<tag>) the title and description say how busy the week was and what is rising:
+// fresher and more specific than a generic label, which is what earns the click on "<line> insurance news today".
+const day = (d) => new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const hasWeek = (w) => !!(w && w.headlines && w.to);
 
-export const newsDescription = (tag) =>
-    `${newsLabel(tag)} today: this week's headlines, the themes rising in coverage, rate signals and market-moving events, updated through the day.`;
+export const newsTitle = (tag, w) => hasWeek(w)
+    ? `${newsLabel(tag)} today: ${w.headlines} stories this week (${day(w.to)}) · InsuranceWatcher`
+    : `${newsLabel(tag)} today: this week's briefing · InsuranceWatcher`;
+
+export const newsDescription = (tag, w) => {
+    if (!hasWeek(w)) return `${newsLabel(tag)} today: this week's headlines, the themes rising in coverage, rate signals and market-moving events, updated through the day.`;
+    const themes = (w.themes || []).slice(0, 2).map((t) => t.label);
+    const rising = themes.length ? `; rising: ${themes.join(', ')}` : '';
+    return `${w.headlines} ${tag} headlines in the week to ${day(w.to)}${rising}. Every story linked to its source, with rate signals and market events.`;
+};

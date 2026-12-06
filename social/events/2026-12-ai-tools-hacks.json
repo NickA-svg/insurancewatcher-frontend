@@ -1,0 +1,15 @@
+{
+ "name": "event-ai-tools-hacks",
+ "kicker": "Event watch · Cyber",
+ "title": "Hackers are hijacking companies' AI tools. Here's the cover that keeps them building.",
+ "sub": "On 18 Nov the US listed LiteLLM's fourth exploited flaw of 2026. These AI gateways can hold a firm's keys to every AI model it uses, and attackers steal them to run AI on the victim's bill.",
+ "rowsTitle": "How insurance helps a business bounce back",
+ "rows": [
+  ["Cyber cover", "Pays for the response: specialists to find the way in, lock attackers out and replace the stolen keys."],
+  ["Business interruption", "Typically covers lost income while systems are taken offline, cleaned and brought back."],
+  ["Risk advice", "Insurers' patching requirements push the fix. LiteLLM had already released a fixed version."],
+  ["Data breach cover", "If customer data passes through the tool, cyber cover typically pays to notify customers and for legal advice."]
+ ],
+ "verdict": "Takeaway: AI tools are now core business software. Patch them, cover them, and firms can keep building with confidence.",
+ "caption": "Hackers are breaking into the tools companies use to run AI. On 18 November, the US cyber agency CISA added a flaw in LiteLLM, a popular AI gateway, to its list of vulnerabilities being exploited: the fourth LiteLLM flaw on that list this year. SC Media reports it is being used for \"LLMjacking\": stealing a firm's AI keys and running models on its bill.\n\nWhy AI gateways: one can hold the keys to every AI model a company uses. Microsoft has seen attackers on AI systems harvest secrets and plant crypto miners, and Wiz finds 90% of cloud environments now run self-hosted AI software. On our Cyber Monitor, 16 flaws in AI and machine-learning tools have been confirmed as exploited in the last 12 months.\n\nAI is how businesses grow now, and insurance is what lets them adopt it with confidence:\n💻 Cyber cover pays for the response: investigating, locking attackers out and replacing stolen keys\n⏸️ Business interruption typically covers lost income while systems are cleaned and restored\n🛡️ Insurers' patching requirements push the fix: LiteLLM had already released a fixed version\n📨 If customer data passes through the tool, cyber cover typically pays for notifying customers and legal advice\n\nThe lesson isn't to avoid AI. It's to treat AI tools like the core business software they've become: patched, monitored and covered.\n\nTrack exploited flaws by how far they could spread across a portfolio, including AI tools, on our Cyber Monitor: insurancewatcher.news/cyber-monitor (link in bio).\n\nSources: CISA KEV catalogue, Cloud Security Alliance, SC Media, Microsoft Security, Wiz.\n\n#cyberinsurance #ai #cybersecurity #insurance #londonmarket"
+}
