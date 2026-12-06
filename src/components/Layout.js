@@ -5,6 +5,8 @@ import AdSlot, { showsAd } from "./AdSlot";
 import { tagGroups } from "./TitleTags";
 import { linkProps, tagSlug } from "../router";
 
+const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&utm_medium=site';
+
 const Layout = ({ children, path }) => {
     return (
         <>
@@ -13,6 +15,12 @@ const Layout = ({ children, path }) => {
             <main id="main" tabIndex={-1}><ErrorBoundary resetKey={path}>{children}</ErrorBoundary></main>
             {showsAd(path) && <AdSlot key={path} />}
             <ScrollButton />
+            <aside className="newsletter-band" aria-label="Newsletter">
+                <div className="newsletter-in">
+                    <div><b>InsuranceWatcher Weekly</b><span>The re/insurance week in five minutes: deals, cat losses, cyber and war risk. Free, every Sunday.</span></div>
+                    <a className="newsletter-btn" href={NEWSLETTER} target="_blank" rel="noopener noreferrer">Subscribe</a>
+                </div>
+            </aside>
             <footer className="site-footer">
                 <div className="footer-cols">
                     <nav className="footer-col footer-col-wide" aria-label="News by line of business">

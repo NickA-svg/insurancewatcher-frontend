@@ -82,12 +82,19 @@
 .ad-slot { max-width: 920px; margin: 24px auto 0; padding: 0 16px; min-height: 120px; }
 .ad-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8a98a4; margin-bottom: 4px; }
 
+.newsletter-band { background: #0f1f2b; color: #fff; margin-top: 32px; padding: 20px 16px; }
+.newsletter-in { max-width: 920px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.newsletter-in b { display: block; font-size: 16px; }
+.newsletter-in span { font-size: 14px; color: #b7c4cf; }
+.newsletter-btn { background: #3dd2cc; color: #0f1f2b !important; font-weight: 700; font-size: 14px; text-decoration: none; padding: 12px 18px; border-radius: 8px; white-space: nowrap; }
+.newsletter-btn:hover, .newsletter-btn:focus-visible { background: #6fe0db; }
+
 .site-footer {
     color: #5b6b78;
     font-size: 13px;
     padding: 32px 16px 96px;
     border-top: 1px solid #e3e9ee;
-    margin-top: 24px;
+    margin-top: 0;
     background: #fff;
 }
 .footer-cols {
