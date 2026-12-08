@@ -157,6 +157,22 @@ export default function Litigation() {
                             </Typography>
                         </Card>
 
+                        {!debounced && data.radar && data.radar.length > 0 && (
+                            <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
+                                <Typography variant="subtitle1">On the radar: D&amp;O developments in the news</Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                                    Investor and derivative suits, securities-fraud claims and regulator probes reported in the last 30 days, often before a plaintiff firm announces a case. Worth watching, not yet a filed class action.
+                                </Typography>
+                                {data.radar.slice(0, 8).map((r) => (
+                                    <Typography key={r.link} variant="body2" sx={{ py: 0.4 }}>
+                                        <Typography component="span" variant="caption" color="text.secondary" sx={{ mr: 1 }}>{fmtDate(r.date)}</Typography>
+                                        <Link href={r.link} target="_blank" rel="noopener noreferrer" underline="hover" color="inherit">{r.title}</Link>
+                                        <Typography component="span" variant="caption" color="text.secondary"> · {(r.link.split('/')[2] || '').replace(/^www\./, '')}</Typography>
+                                    </Typography>
+                                ))}
+                            </Card>
+                        )}
+
                         {kind === 'sca' && !debounced && <ErrorBoundary fallback={null}><DOTrends /></ErrorBoundary>}
 
                         {kind === 'sca' && upcoming.length > 0 && !debounced && (

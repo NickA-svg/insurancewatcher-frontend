@@ -133,7 +133,7 @@ function EventRow({ e, open, onToggle }) {
             <Stack direction="row" alignItems="center" spacing={1.5} onClick={onToggle} sx={{ cursor: 'pointer' }}>
                 <Box sx={{ width: 4, alignSelf: 'stretch', borderRadius: 1, bgcolor: KIND_COLOR[e.kind] || '#64748b' }} />
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 600 }}>{e.label}</Typography>
+                    <Typography sx={{ fontWeight: 600 }}>{e.label}{e.developing && <Box component="span" sx={{ ml: 1, px: 0.75, py: 0.1, fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#8a4b0f', bgcolor: '#fdf0e1', borderRadius: 1, verticalAlign: 'middle' }}>Developing</Box>}</Typography>
                     <Typography variant="caption" color="text.secondary">
                         {e.kind} · {fmtDate(e.start_date)} · {e.article_count} headline{e.article_count === 1 ? '' : 's'}
                     </Typography>
@@ -232,7 +232,7 @@ export default function CyberMonitor() {
                 </Section>
             )}
 
-            <Section title="Cyber loss events" help="Systemic and high-profile cyber events, the coverage they drew and the industry insured-loss estimates published for them.">
+            <Section title="Cyber loss events" help="Systemic and high-profile cyber events, the coverage they drew and the industry insured-loss estimates published for them. Developing: named in the news in the last 45 days with fewer than three headlines so far.">
                 {d.events.length === 0 ? <Typography variant="body2" color="text.secondary">No events yet.</Typography>
                     : events.map((e) => <EventRow key={e.slug} e={e} open={open === e.slug} onToggle={() => setOpen(open === e.slug ? null : e.slug)} />)}
                 {d.events.length > 8 && (
