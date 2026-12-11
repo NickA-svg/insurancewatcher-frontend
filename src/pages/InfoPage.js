@@ -19,6 +19,15 @@ export default function InfoPage({ page }) {
                 <Box key={i} sx={{ mb: 2.5 }}>
                     {s.h && <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 1 }}>{s.h}</Typography>}
                     {s.p.map((t, j) => <Typography key={j} variant="body1" sx={{ mb: 1.25, lineHeight: 1.65 }}>{rich(t)}</Typography>)}
+                    {i === 0 && page.images && (
+                        // the week's slides, swipeable on a phone
+                        <Box sx={{ display: 'flex', gap: 1.5, overflowX: 'auto', scrollSnapType: 'x mandatory', pb: 1, mt: 1.5 }}>
+                            {page.images.map((src, k) => (
+                                <Box key={src} component="img" src={src} loading="lazy" alt={k === 0 ? page.imageAlt : `Slide ${k + 1} of ${page.images.length}`}
+                                    sx={{ width: { xs: '78%', sm: 300 }, flexShrink: 0, borderRadius: 2, scrollSnapAlign: 'start', boxShadow: 1 }} />
+                            ))}
+                        </Box>
+                    )}
                 </Box>
             ))}
         </Container>

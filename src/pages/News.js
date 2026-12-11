@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Box, Button, Card, CircularProgress, Link, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CircularProgress, Link, Stack, Typography, useMediaQuery } from '@mui/material';
 import InfiniteScroll from "react-infinite-scroller";
 import { useInfiniteQuery } from "react-query";
 import NewsCard from '../components/NewsCard';
@@ -148,6 +148,21 @@ export default function Home({ tag = "All" }) {
 
     const articles = data ? data.pages.flatMap((p) => p.results) : [];
     const searching = searchQuery !== "All";
+    // On phones the market context (cycle, weekly brief, map) waits until after the first few headlines, so the page
+    // opens on the news its title promises; on larger screens it leads as before
+    const isPhone = useMediaQuery('(max-width:599px)');
+    const HEADLINES_FIRST = 5;
+
+    const context = (
+        <>
+            {tag === "M&A" && !searching && <LatestDeals />}
+            {tag !== "All" && !searching && <WeeklyBrief tag={tag} setsMeta onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
+            <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
+            {MAP_TAGS.includes(tag) && <RecentCatMap />}
+            {tag === "Financial Lines" && <LatestSuits />}
+        </>
+    );
+    const listReady = !isLoading && !isError && articles.length > 0;
 
     return (
         <div className="page">
@@ -165,11 +180,7 @@ export default function Home({ tag = "All" }) {
                 <SearchBar key={searchQuery === "All" ? "empty" : searchQuery} initial={searchQuery === "All" ? "" : searchQuery.replaceAll("+", " ")} setSearchQuery={setSearchQuery} />
             </div>
 
-            {tag === "M&A" && !searching && <LatestDeals />}
-            {tag !== "All" && !searching && <WeeklyBrief tag={tag} setsMeta onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
-            <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
-            {MAP_TAGS.includes(tag) && <RecentCatMap />}
-            {tag === "Financial Lines" && <LatestSuits />}
+            {!isPhone && context}
 
             <div ref={listRef} style={{ scrollMarginTop: 120 }} />
             {event && (
@@ -202,12 +213,16 @@ export default function Home({ tag = "All" }) {
                     threshold={600}
                     loader={<div className="loader-div" key="loader"><CircularProgress size={28} color="secondary" /></div>}
                 >
-                    {articles.map((card) => (
-                        <NewsCard key={card.Link} title={card.Title} date={card.YearMonthDay} summary={card.Summary}
-                            url={card.Link} tags={card.Tags} searchTag={tag} />
+                    {articles.map((card, i) => (
+                        <React.Fragment key={card.Link}>
+                            {isPhone && i === HEADLINES_FIRST && <Box sx={{ my: 2 }}>{context}</Box>}
+                            <NewsCard title={card.Title} date={card.YearMonthDay} summary={card.Summary}
+                                url={card.Link} tags={card.Tags} searchTag={tag} />
+                        </React.Fragment>
                     ))}
                 </InfiniteScroll>
             )}
+            {isPhone && !(listReady && articles.length > HEADLINES_FIRST) && <Box sx={{ mt: 2 }}>{context}</Box>}
         </div>
     )
 }

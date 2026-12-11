@@ -12,13 +12,14 @@ import ContingencyMonitor from "./pages/ContingencyMonitor";
 import DealTracker from "./pages/DealTracker";
 import InfoPage from "./pages/InfoPage";
 import { infoPageFor } from "./infoPages";
+import { weekPageFor } from "./weeks";
 import { usePath, tagSlug } from "./router";
 import { tagWords } from "./components/TitleTags";
 
 function App() {
     const path = usePath();
     let page;
-    const info = infoPageFor(path);
+    const info = infoPageFor(path) || weekPageFor(path);
     if (info) {
         page = <InfoPage page={info} />;
     } else if (path.startsWith('/contingency-monitor')) {

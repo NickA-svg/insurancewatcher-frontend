@@ -4,6 +4,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { BarChart } from '@mui/x-charts/BarChart';
 import MarineMap, { KIND_STYLE } from '../components/MarineMap';
+import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 import { setPageMeta } from '../router';
 import "../assets/app.css"
 
@@ -144,6 +145,7 @@ export default function MarineMonitor() {
                     War risk at sea through an insurer's eyes: where ships are being attacked or seized, which waters the London market lists as higher risk,
                     the chokepoints that matter, and which covers each event tests. Every item links to its source.
                 </Typography>
+                <UpdatedNote name="marine" />
             </Box>
 
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, bgcolor: '#f3faf9', borderColor: '#cfe9e6' }}>
@@ -153,11 +155,15 @@ export default function MarineMonitor() {
                 </Box>
             </Card>
 
+            <ThisWeek anchor="incidents" anchorLabel="Incident tracker"
+                items={(d.incidents || []).map((x) => ({ date: x.published, label: x.title, href: x.link, external: true,
+                    meta: [x.kind_label, x.region, x.source].filter(Boolean).join(' · ') }))} />
+
             <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
                 <Tile value={t.incidents90} label="Incidents reported" sub={`last 90 days · ${t.incidents365} in 12 months`} color="#c0392b" />
                 <Tile value={t.headlines90} label="Conflict-zone shipping headlines" sub="last 90 days, from the site's sources" color="#3b6fa8" />
                 <Tile value={t.listed_ref} label="Current JWC Listed Areas" sub={`issued ${fmtDate(t.listed_date)}`} color="#d9822b" />
-                {t.momentum && <Tile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Marine rate momentum" sub={`${t.momentum.quarter} · ${t.momentum.signals} rate headlines`} color={t.momentum.value > 0 ? '#d9822b' : '#3b82c4'} />}
+                {t.momentum && t.momentum.signals >= 10 && <Tile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Marine rate momentum" sub={`${t.momentum.quarter} · ${t.momentum.signals} rate headlines`} color={t.momentum.value > 0 ? '#d9822b' : '#3b82c4'} />}
             </Stack>
 
             <Section title="War-risk map" help="JWC Listed Areas shaded, the main shipping chokepoints, and maritime security incidents from the headlines. Zoom and drag to explore; click an incident to find it in the tracker.">

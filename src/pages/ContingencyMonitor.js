@@ -6,6 +6,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { setPageMeta } from '../router';
 import "../assets/app.css"
+import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 
 const API = process.env.REACT_APP_API_KEY;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
@@ -166,6 +167,7 @@ export default function ContingencyMonitor() {
                     events called off around the world, from general, sport and live-industry news as well as the insurance press: what was cancelled or
                     postponed, and why. Every report links to its source.
                 </Typography>
+                <UpdatedNote name="contingency" />
             </Box>
 
             {d.insights.length > 0 && (
@@ -176,6 +178,12 @@ export default function ContingencyMonitor() {
                     </Box>
                 </Card>
             )}
+
+            <ThisWeek anchor="tracker" anchorLabel="Live tracker" keepOrder
+                items={(d.events || []).filter((e) => e.status !== 'back_on')
+                    .slice().sort((a, b) => (b.headlines || []).length - (a.headlines || []).length || String(b.first).localeCompare(String(a.first)))
+                    .map((e) => ({ date: e.first, label: e.title, href: e.link, external: true,
+                        meta: [e.status_label, e.cause ? e.cause_label : null, e.type_label].filter(Boolean).join(' · ') }))} />
 
             <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
                 <Tile value={t.last7} label="Called off this week" sub="events, last 7 days" color="#8b1e1e" />

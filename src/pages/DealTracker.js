@@ -4,6 +4,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { linkProps, setPageMeta } from '../router';
 import "../assets/app.css"
+import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 
 const API = process.env.REACT_APP_API_KEY;
 const BAR = '#3b6fa8';
@@ -144,7 +145,7 @@ function AllDeals({ labels, initialQ = '' }) {
         load(data.deals.length).then((d) => setData((p) => ({ ...p, deals: [...p.deals, ...d.deals] }))).catch(() => setError(true)).finally(() => setMore(false));
     };
     return (
-        <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
+        <Card id="latest-deals" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
             <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>Latest deals</Typography>
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1 }}>Newest first; search or filter every deal tracked since 2017</Typography>
             <OutlinedInput fullWidth size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyer, target or seller…"
@@ -193,6 +194,10 @@ function Overview() {
     const maxTop = top.length ? top[0].deals : 1;
     return (
         <>
+            <ThisWeek title="Deals reported this week" anchor="latest-deals" anchorLabel="All deals"
+                items={(data.deals || []).map((x) => ({ date: x.first_seen, label: `${x.acquirer} → ${x.target}`,
+                    href: x.acquirer_slug ? `/insurance-m-and-a/${x.acquirer_slug}/` : x.latest_link, external: !x.acquirer_slug,
+                    meta: [x.segment, x.country, x.status && x.status !== 'announced' ? x.status : null].filter(Boolean).join(' · ') }))} />
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
                 <Stack direction="row" spacing={3} flexWrap="wrap" useFlexGap>
                     <Stat value={l.deals} label="deals in the last 12 months" />
@@ -310,6 +315,7 @@ export default function DealTracker({ slug }) {
                     {slug ? 'Every insurance acquisition we have tracked for this buyer, each linked to the reports it came from.'
                         : 'Who is buying brokers, MGAs and insurers: every insurance deal we find in the news, grouped into one record per deal, with the most active acquirers and prices where they are published.'}
                 </Typography>
+                {!slug && <UpdatedNote name="deals" />}
             </Box>
             {slug ? <Acquirer slug={slug} /> : <Overview />}
         </div>

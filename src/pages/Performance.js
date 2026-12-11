@@ -7,6 +7,7 @@ import { BarChart } from '@mui/x-charts/BarChart';
 import { ChartsReferenceLine } from '@mui/x-charts/ChartsReferenceLine';
 import { setPageMeta } from '../router';
 import "../assets/app.css"
+import { UpdatedNote } from '../components/MonitorBits';
 
 const API = process.env.REACT_APP_API_KEY;
 const PROFIT = '#1a9f99', LOSS = '#d9822b', MUTED = '#8796a2';
@@ -158,6 +159,7 @@ export default function Performance() {
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                     Lloyd's market results and the combined ratios re/insurers report, collected from published results and linked to their source.
                 </Typography>
+                <UpdatedNote name="results" />
             </Box>
             {error ? <Alert severity="warning">Market performance couldn't load. Please try again shortly.</Alert>
                 : data === null ? <div className="loader-div"><CircularProgress color="secondary" /></div>

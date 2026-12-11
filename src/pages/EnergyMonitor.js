@@ -4,6 +4,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { LineChart } from '@mui/x-charts/LineChart';
 import WeeklyBrief from '../components/WeeklyBrief';
+import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 import { linkProps, navigate, setPageMeta } from '../router';
 import "../assets/app.css"
 
@@ -217,6 +218,7 @@ export default function EnergyMonitor() {
                     transition. This page reads the sector the way an energy underwriter does: what is going wrong, whether the risk is getting better or
                     worse, what is moving values, and where pricing is heading. Every item links to its source.
                 </Typography>
+                <UpdatedNote name="energy" />
             </Box>
 
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, bgcolor: '#f3faf9', borderColor: '#cfe9e6' }}>
@@ -226,13 +228,17 @@ export default function EnergyMonitor() {
                 </Box>
             </Card>
 
+            <ThisWeek anchor="losses" anchorLabel="Loss tracker"
+                items={(d.events || []).map((x) => ({ date: x.last || x.first, label: x.title, href: x.link, external: true,
+                    meta: [x.segment_label, x.peril_label, x.region].filter(Boolean).join(' · ') }))} />
+
             <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
                 {d.conflict && <Tile value={t.conflict_largest || t.conflict_assets} label="Middle East conflict"
                     sub={`${t.conflict_assets} energy assets hit${t.conflict_largest ? ' · largest loss figure reported' : ''}`} color="#b45309" />}
                 <Tile value={t.events12} label="Energy loss events" sub={`last 12 months · ${t.with_figure12} with a market-loss figure`} color="#c0392b" />
                 {brent && <Tile value={`$${Math.round(brent.latest.value)}`} label="Brent crude" sub={`${monthLabel(brent.latest.month)} average · ${pct(brent.change_pct)} on a year`} color="#1f6f8b" />}
                 {ppi && <Tile value={pct(Math.round(ppi.since_base_pct))} label="Oilfield equipment costs" sub="since Jan 2020 · US producer prices" color="#d9822b" />}
-                {t.momentum && <Tile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Energy rate momentum" sub={`${t.momentum.quarter} · ${t.momentum.signals} rate headlines`} color={t.momentum.value > 0 ? '#d9822b' : '#3b82c4'} />}
+                {t.momentum && t.momentum.signals >= 10 && <Tile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Energy rate momentum" sub={`${t.momentum.quarter} · ${t.momentum.signals} rate headlines`} color={t.momentum.value > 0 ? '#d9822b' : '#3b82c4'} />}
             </Stack>
 
             {d.conflict && <ConflictSection c={d.conflict} />}

@@ -6,6 +6,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import LinkIcon from '@mui/icons-material/Link';
 import EstimateChart from '../components/EstimateChart';
 import EventMap from '../components/EventMap';
+import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 import { linkProps, setPageMeta } from '../router';
 import "../assets/app.css"
 
@@ -204,7 +205,14 @@ function CatList() {
                     Global catastrophes and the insurance market's response: how industry loss estimates developed, and the headlines that followed.
                 </Typography>
                 <AttentionNote />
+                <UpdatedNote name="cat" />
             </Box>
+            {events !== null && !error && (
+                <ThisWeek title="New this week"
+                    items={events.map((e) => ({ date: e.start_date, label: e.label, href: `/cat-monitor/${e.slug}/`,
+                        meta: [e.countries, e.est_count ? `${e.est_count} loss estimate${e.est_count > 1 ? 's' : ''}` : null,
+                            e.article_count ? `${e.article_count} market report${e.article_count > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ') }))} />
+            )}
             <div className="filters">
                 <OutlinedInput fullWidth size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, e.g. Ian, Japan, flood…"
                     inputProps={{ 'aria-label': 'Search events' }} sx={{ bgcolor: '#fff', mb: 1 }}

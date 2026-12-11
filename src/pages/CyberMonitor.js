@@ -4,6 +4,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { BarChart } from '@mui/x-charts/BarChart';
 import EstimateChart from '../components/EstimateChart';
+import { ThisWeek, UpdatedNote, slugId } from '../components/MonitorBits';
 import { setPageMeta } from '../router';
 import "../assets/app.css"
 
@@ -26,9 +27,9 @@ function Tile({ value, label, sub, color }) {
     );
 }
 
-function Section({ title, help, children, sx }) {
+function Section({ title, help, children, sx, id }) {
     return (
-        <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, ...sx }}>
+        <Card id={id || slugId(title)} sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, ...sx }}>
             <Typography variant="subtitle1">{title}</Typography>
             {help && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>{help}</Typography>}
             {children}
@@ -178,6 +179,7 @@ export default function CyberMonitor() {
                     Cyber exposure through an insurer's eyes: which flaws attackers are using right now, where one flaw could hit many insureds at once,
                     which companies are disclosing incidents, and how losses and pricing are moving.
                 </Typography>
+                <UpdatedNote name="cyber" />
             </Box>
 
             {d.insights.length > 0 && (
@@ -187,11 +189,15 @@ export default function CyberMonitor() {
                 </Card>
             )}
 
+            <ThisWeek anchor="cyber-loss-events" anchorLabel="All cyber events"
+                items={(d.events || []).map((e) => ({ date: e.start_date, label: e.label, href: "#cyber-loss-events",
+                    chip: e.developing ? 'Developing' : null, meta: [e.kind, e.article_count ? `${e.article_count} report${e.article_count > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ') }))} />
+
             <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
                 <Tile value={t.kev30} label="Newly exploited vulnerabilities" sub={`last 30 days${kevDelta !== null ? ` · ${kevDelta > 0 ? '+' : ''}${kevDelta}% on the previous 30` : ''}`} />
                 <Tile value={t.kev_ransom90} label="Linked to ransomware" sub="added in the last 90 days" color={C.ransom} />
                 <Tile value={t.sec365} label="Material incidents disclosed" sub={`US-listed companies, 12 months · ${t.sec90} in 90 days`} color={C.sec} />
-                {t.momentum && <Tile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Cyber rate momentum" sub={`${t.momentum.quarter} · net share of rate headlines pointing up`} color={t.momentum.value > 0 ? C.up : C.down} />}
+                {t.momentum && t.momentum.signals >= 10 && <Tile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Cyber rate momentum" sub={`${t.momentum.quarter} · ${t.momentum.signals} rate headlines`} color={t.momentum.value > 0 ? C.up : C.down} />}
             </Stack>
 
             <Section title="Systemic watch" help="Exploited vulnerabilities grouped by how far one flaw could spread across a portfolio. Counts are vulnerabilities CISA added to its known-exploited list.">
@@ -263,14 +269,14 @@ export default function CyberMonitor() {
             )}
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
-                <Section title="Cyber pricing" help="Rate momentum from cyber rate headlines, per quarter (−100 all softening to +100 all hardening)" sx={{ mb: { xs: 0, md: 2 } }}>
-                    {d.momentum.length > 0 ? (
+                <Section title="Cyber pricing" help="Rate momentum from cyber rate headlines, per quarter (−100 all softening to +100 all hardening); quarters with fewer than 10 rate headlines are left out" sx={{ mb: { xs: 0, md: 2 } }}>
+                    {d.momentum.some((m) => m.signals >= 10) ? (
                         <Box sx={{ height: 150 }}>
                             <BarChart
                                 xAxis={[{ scaleType: 'band', data: d.momentum.map((m) => m.quarter), tickLabelStyle: { fontSize: 10, fill: '#5b6b78' }, categoryGapRatio: 0.4 }]}
                                 yAxis={[{ min: -100, max: 100, tickNumber: 3, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
-                                series={[{ data: d.momentum.map((m) => (m.value > 0 ? m.value : null)), color: C.up, stack: 'm', label: 'Hardening' },
-                                    { data: d.momentum.map((m) => (m.value < 0 ? m.value : null)), color: C.down, stack: 'm', label: 'Softening' }]}
+                                series={[{ data: d.momentum.map((m) => (m.signals >= 10 && m.value > 0 ? m.value : null)), color: C.up, stack: 'm', label: 'Hardening' },
+                                    { data: d.momentum.map((m) => (m.signals >= 10 && m.value < 0 ? m.value : null)), color: C.down, stack: 'm', label: 'Softening' }]}
                                 slotProps={{ legend: { hidden: true } }}
                                 margin={{ left: 36, right: 8, top: 8, bottom: 24 }}
                             />

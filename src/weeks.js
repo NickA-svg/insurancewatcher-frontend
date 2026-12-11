@@ -1,0 +1,52 @@
+// The Friday "week in review", one page per week at /week/<date>/, plus the index at /week/. Same shape as the info
+// pages (infoPages.js), so InfoPage renders them and scripts/prerender.mjs writes them as static HTML.
+// Text uses [link text](url) for links; every figure links to its source.
+const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&utm_medium=week';
+
+export const WEEKS = [
+    {
+        date: '2026-12-11',
+        range: '5 – 11 December 2026',
+        path: '/week/2026-12-11/',
+        title: 'The insurance week, 5 – 11 December 2026: cyber attacks, Prairies storm losses, nuclear cover · InsuranceWatcher',
+        description: 'Munich Re, Nestlé and Woolworths among big names hit by cyber attacks; CatIQ puts June\'s Saskatchewan and Manitoba storms at C$935m; Marsh launches a $300m nuclear property facility; 82 live events called off.',
+        h1: 'The insurance week: 5 – 11 December 2026',
+        images: ['1-week', '2-cyber', '3-cat', '4-events', '5-follow'].map((n) => `/social/2026-12-11/${n}.png`),
+        imageAlt: 'Week in review slides: cyber attacks, CatIQ Prairies storm estimates, contingency events and the free trackers',
+        sections: [
+            { p: ['Four stories from the re/insurance week, each linked to its source and to the free trackers that follow them.'] },
+            { h: 'Cyber: a run of big-name attacks', p: [
+                'Munich Re [took its internet-facing systems offline](https://www.insuranceage.co.uk/insight/7959291/munich-re-took-systems-offline-after-cyber-attack) after cyber attacks and has been restoring them; its CFO said the attacks [will not affect the 1 January renewals](https://www.reinsurancene.ws/munich-re-cyber-attacks-will-not-impact-jan-renewals-cfo/).',
+                'Nestlé [says hackers stole employee and consumer data](https://www.insurancejournal.com/news/international/2026/12/10/895329.htm). Woolworths in Australia [shut online shopping after a second attack](https://www.insurancejournal.com/news/international/2026/12/08/894930.htm), Australia Post [says a hack exposed data of 5 million customers](https://www.insurancejournal.com/news/international/2026/12/09/895095.htm), Singapore\'s Changi Airport is [investigating a breach of 1.7 million passengers\' data](https://www.insurancejournal.com/news/international/2026/12/10/895314.htm) and Hargreaves Lansdown [was hit by a cyberattack](https://www.insurancejournal.com/news/international/2026/12/10/895177.htm) but says investments are safe.',
+                'This is what cyber cover is for: incident response, restoring systems, notifying customers and lost income while a business gets back online. Follow every named event on the [Cyber Monitor](/cyber-monitor/).'] },
+            { h: 'Cat: Prairies storms reach C$935m', p: [
+                'CatIQ\'s fourth estimate puts the [Saskatchewan and Manitoba severe storm outbreak of 9 – 10 June 2026 at CAD 935 million](https://www.reinsurancene.ws/catiq-lifts-insured-loss-estimate-for-prairies-severe-weather-outbreak-to-cad-935m/), up 28% from its first estimate of CAD 728 million in July. Rising estimates mean more claims paid and faster rebuilding.',
+                'Every event and how its estimates moved is on the [Cat Monitor](/cat-monitor/).'] },
+            { h: 'Energy: a $300m facility for nuclear operators', p: [
+                'Marsh launched a [$300 million property facility for nuclear operators](https://www.reinsurancene.ws/marsh-launches-300m-property-facility-to-support-global-nuclear-expansion/), led by Arch Insurance International and QBE, covering property damage, business interruption, political violence and terrorism. More on the [Energy Monitor](/energy-monitor/).'] },
+            { h: 'Events: 82 changes in 7 days', p: [
+                'The [Contingency Monitor](/contingency-monitor/) counted 82 live events called off, postponed or moved from 5 to 11 December: 40 cancelled, 36 postponed, 3 moved, 1 abandoned and 1 cut short, with 1 back on. Weather was behind 18 of the 25 that gave a reason, mostly rained-off Christmas parades and holiday events in the US.',
+                'These counts are higher than the 65 on the slides: a fix on 11 December stopped separate towns\' events being merged into one and removed reports that were not cancellations.',
+                'Event cancellation cover lets organisers commit to dates and costs months ahead: if weather or a no-show stops the event, the money spent is typically protected.'] },
+            { h: 'Also this week', p: [
+                'Sodalis [bought Prague MGA CEE Specialty](https://www.reinsurancene.ws/sodalis-expands-into-central-and-eastern-europe-with-acquisition-of-cee-specialty/), and Stone Point Credit is [taking a majority stake in AAM](https://www.reinsurancene.ws/stone-point-credit-to-acquire-majority-stake-in-insurance-focused-asset-manager-aam/). Every deal is on the [Insurance M&A tracker](/insurance-m-and-a/).'] },
+            { h: 'Get the week by email', p: [
+                `InsuranceWatcher Weekly sums up the re/insurance week in five minutes, every Sunday: [subscribe free](${NEWSLETTER}). All weeks: [the archive](/week/).`] },
+        ],
+    },
+];
+
+export const WEEK_INDEX = {
+    path: '/week/',
+    title: 'The insurance week in review: weekly re/insurance roundups · InsuranceWatcher',
+    description: 'Every Friday, the re/insurance week in a few stories: cyber events, catastrophe loss estimates, live events called off and insurance deals, each linked to its source.',
+    h1: 'The insurance week in review',
+    sections: [
+        { p: ['Every Friday, the week\'s re/insurance stories from the free trackers, each figure linked to its source.'] },
+        { h: 'Weeks', p: WEEKS.map((w) => `[${w.range}](${w.path}): ${w.description}`) },
+        { p: [`Get it by email every Sunday: [subscribe to InsuranceWatcher Weekly](${NEWSLETTER}).`] },
+    ],
+};
+
+export const weekPageFor = (path) => (path === '/week/' || path === '/week' ? WEEK_INDEX
+    : WEEKS.find((w) => path === w.path || path === w.path.slice(0, -1)) || null);

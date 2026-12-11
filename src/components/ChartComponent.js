@@ -26,6 +26,18 @@ const monthLabel = (m) => {
 };
 const quarterOf = (m) => { const [y, mo] = m.split('-').map(Number); return `${y} Q${Math.floor((mo - 1) / 3) + 1}`; };
 
+// A quarter's rate momentum rests on how many rate headlines it saw: below this it isn't shown (a +100 from 3
+// headlines would read as a firm signal). Older API responses without counts are shown as before.
+export const MIN_RATE_SIGNALS = 10;
+const signalsIn = (data, month) => {
+    const q = data.momentum_quarters && data.momentum_quarters[quarterOf(month)];
+    return q ? q.signals : null;
+};
+const solidMomentum = (data) => (data.momentum || []).map((v, i) => {
+    const n = signalsIn(data, data.months[i]);
+    return v === null || (n !== null && n < MIN_RATE_SIGNALS) ? null : v;
+});
+
 function lastValue(arr) {
     for (let i = (arr || []).length - 1; i >= 0; i--) if (arr[i] !== null && arr[i] !== undefined) return [arr[i], i];
     return [null, -1];
@@ -34,8 +46,10 @@ function lastValue(arr) {
 function Summary({ data, label }) {
     const [s, i] = lastValue(data.trend);
     const sYear = i >= 12 ? data.trend[i - 12] : null;
-    const [m, j] = lastValue(data.momentum);
-    const mYear = j >= 12 ? data.momentum[j - 12] : null;
+    const mom = solidMomentum(data);
+    const [m, j] = lastValue(mom);
+    const mYear = j >= 12 ? mom[j - 12] : null;
+    const mN = j >= 0 ? signalsIn(data, data.months[j]) : null;
     const lines = [];
     if (s !== null) {
         const d = sYear === null ? null : s - sYear;
@@ -44,7 +58,7 @@ function Summary({ data, label }) {
     if (m !== null) {
         const q = quarterOf(data.months[j]);
         const word = m >= 50 ? 'most rate headlines point to increases' : m > 0 ? 'rate headlines lean towards increases' : m === 0 ? 'rate headlines are split' : m > -50 ? 'rate headlines lean towards decreases' : 'most rate headlines point to decreases';
-        lines.push(<>Rate momentum <b>{fmtMom(m)}</b> in {q}: {word}{mYear !== null && <> (a year earlier: {fmtMom(mYear)})</>}.</>);
+        lines.push(<>Rate momentum <b>{fmtMom(m)}</b> in {q}{mN !== null && <> ({mN} rate headlines)</>}: {word}{mYear !== null && <> (a year earlier: {fmtMom(mYear)})</>}.</>);
     }
     if (!lines.length) return null;
     return (
@@ -272,10 +286,11 @@ export default function MarketCycle({ status, tag, data, onEventClick }) {
         panels.push({ key: 'sent', title: 'News sentiment', help: 'tone of coverage, −1 negative to +1 positive. Tone is not pricing: "rates fall 6%" can read as good news, so rate direction is tracked in Rate momentum below', series: sentSeries, height: isMobile ? 170 : 190, yFormat: (v) => (v > 0 ? '+' : '') + v.toFixed(1),
             legend: sentSeries.map((s) => ({ label: s.label, color: s.color })) });
 
-        if (data.momentum && data.momentum.some((v) => v !== null)) {
-            const up = data.momentum.map((v) => (v !== null && v > 0 ? v : null));
-            const down = data.momentum.map((v) => (v !== null && v < 0 ? v : null));
-            panels.push({ key: 'mom', title: 'Rate momentum', help: 'net share of rate headlines pointing up, per quarter (−100 to +100)',
+        const mom = solidMomentum(data);
+        if (mom.some((v) => v !== null)) {
+            const up = mom.map((v) => (v !== null && v > 0 ? v : null));
+            const down = mom.map((v) => (v !== null && v < 0 ? v : null));
+            panels.push({ key: 'mom', title: 'Rate momentum', help: `net share of rate headlines pointing up, per quarter (−100 to +100); quarters with fewer than ${MIN_RATE_SIGNALS} rate headlines are left out`,
                 series: [
                     { type: 'bar', id: 'up', data: up, label: 'Hardening', color: C.harden, stack: 'm', valueFormatter: fmtMom },
                     { type: 'bar', id: 'down', data: down, label: 'Softening', color: C.soften, stack: 'm', valueFormatter: fmtMom },

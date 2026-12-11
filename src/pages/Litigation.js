@@ -5,6 +5,7 @@ import { BarChart } from '@mui/x-charts/BarChart';
 import { setPageMeta } from '../router';
 import DOTrends from '../components/DOTrends';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 import "../assets/app.css"
 
 const API = process.env.REACT_APP_API_KEY;
@@ -104,7 +105,13 @@ export default function Litigation() {
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                     New US securities class actions, derivative suits and plaintiff-firm investigations as they are announced: the D&O claims pipeline in one place.
                 </Typography>
+                <UpdatedNote name="litigation" />
             </Box>
+            {data && !debounced && (
+                <ThisWeek title={`New this week: ${kindInfo[1].toLowerCase()}`} anchor="cases" anchorLabel="All cases"
+                    items={cases.map((c) => ({ date: c.first_seen, label: `${c.company || c.ticker}${c.ticker ? ` (${c.ticker})` : ''}`,
+                        href: c.latest_link, external: true, meta: [c.sector, c.lead_deadline ? `lead-plaintiff deadline ${fmtDate(c.lead_deadline)}` : null].filter(Boolean).join(' · ') }))} />
+            )}
             <div className="filters">
                 <OutlinedInput fullWidth size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, ticker or sector…"
                     inputProps={{ 'aria-label': 'Search cases' }} sx={{ bgcolor: '#fff', mb: 1 }}
@@ -187,7 +194,7 @@ export default function Litigation() {
                             </Card>
                         )}
 
-                        <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
+                        <Card id="cases" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
                             <Typography variant="subtitle1">{kindInfo[1]}{debounced ? ` matching “${debounced}”` : ''}</Typography>
                             {cases.length === 0
                                 ? <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No cases yet. New announcements are picked up every hour.</Typography>
