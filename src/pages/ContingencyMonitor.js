@@ -237,11 +237,11 @@ export default function ContingencyMonitor() {
                 </Section>
             </Box>
 
-            <Section title="Week by week" help="Events reported by the fixed set of news feeds (BBC and live-industry press), so weeks compare like for like. GDELT and insurance-press reports appear in the tracker but not here.">
+            <Section title="Week by week" help="Live events called off each week, from all the sources we track, with several reports of one cancellation counted once. Starts from the week our worldwide news coverage (GDELT) began; the latest week is still filling.">
                 {weeks.length > 1 ? (
                     <Box sx={{ height: 230 }}>
                         <BarChart
-                            xAxis={[{ scaleType: 'band', data: weeks.map((w) => w.week), valueFormatter: wkLabel, tickInterval: (v, i) => i % (isMobile ? 6 : 3) === 0, tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
+                            xAxis={[{ scaleType: 'band', data: weeks.map((w) => w.week), valueFormatter: (v, ctx) => (weeks.find((w) => w.week === v) || {}).partial && ctx && ctx.location !== 'tick' ? `${wkLabel(v)} (so far)` : wkLabel(v), tickInterval: (v, i) => weeks.length <= 13 || i % (isMobile ? 6 : 3) === 0, tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
                             yAxis={[{ tickNumber: 4, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
                             series={typeKeys.map((k) => ({ data: weeks.map((w) => w[k] || 0), label: d.labels.type[k], color: TYPE_COLOR[k], stack: 'all' }))}
                             slotProps={{ legend: { hidden: isMobile, direction: 'row', position: { vertical: 'top', horizontal: 'middle' }, labelStyle: { fontSize: 11 }, itemMarkWidth: 9, itemMarkHeight: 9 } }}
@@ -253,7 +253,7 @@ export default function ContingencyMonitor() {
                     {d.trend ? (d.trend.significant
                         ? `Against overall news volume, cancellation reports are ${d.trend.pct_per_week > 0 ? 'rising' : 'falling'} by about ${Math.abs(d.trend.pct_per_week).toFixed(1)}% a week over ${d.trend.weeks} weeks (quasi-Poisson, p=${d.trend.p.toFixed(3)}).`
                         : `No significant trend against overall news volume over ${d.trend.weeks} weeks (p=${d.trend.p.toFixed(2)}).`)
-                        : `Trend tests switch on once ${d.min_panel_weeks} full weeks are stored (${d.panel_weeks} so far). Seasonal comparisons need a year of data.`}
+                        : `${d.weekly_since ? `From the week of ${wkLabel(d.weekly_since)}. ` : ''}${weeks.length && weeks[weeks.length - 1].partial ? 'The last bar is this week so far. ' : ''}A trend test against overall news volume switches on once ${d.min_weeks ?? 8} full weeks of it are recorded (${d.covered_weeks ?? 0} so far); seasonal comparisons need a year of data.`}
                 </Typography>
             </Section>
 
