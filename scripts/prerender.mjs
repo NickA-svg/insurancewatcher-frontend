@@ -201,9 +201,24 @@ async function main() {
         const significant = events;
         const thin = (e) => e.article_count < 3 && !(e.est_count > 0);
         const HAZ_NAME = { TC: 'tropical cyclone', EQ: 'earthquake', FL: 'flood', WF: 'wildfire', WS: 'windstorm', VO: 'volcanic eruption', DR: 'drought' };
+        // Distinct page titles: 'Japan earthquake' has happened more than once, so a label without a year gets the month
+        // and year, and the full date where that still isn't unique (search engines treat same-titled pages as duplicates)
+        const monYr = (iso) => new Date(String(iso).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+        const dated = (x) => (/\b(19|20)\d\d\b/.test(x.label) ? x.label : `${x.label} (${monYr(x.start_date)})`);
+        const titleCount = {};
+        for (const x of significant) titleCount[dated(x)] = (titleCount[dated(x)] || 0) + 1;
+        const full = (x) => `${x.label} (${fmtDate(x.start_date)})`;
+        const fullSeen = {}, titleOf = {};
+        for (const x of significant) {   // two events on the same day (an aftershock, say) are numbered in feed order
+            const t = titleCount[dated(x)] > 1 ? full(x) : dated(x);
+            fullSeen[t] = (fullSeen[t] || 0) + 1;
+            titleOf[x.slug] = fullSeen[t] > 1 ? t.replace(/\)$/, `, event ${fullSeen[t]})`) : t;
+        }
+        const titleLabel = (x) => titleOf[x.slug] || dated(x);
         for (const e of significant) {
             try {
                 const d = await getJSON(`events/${encodeURIComponent(e.slug)}`);
+                const tl = titleLabel({ slug: e.slug, label: d.label, start_date: d.start_date || e.start_date });
                 const est = d.estimates || [];
                 // Latest range in the currency of the most recent named estimate only (never AUD and USD in one range).
                 const named = est.filter((x) => x.estimator).slice(-4);
@@ -219,11 +234,11 @@ async function main() {
                 const intro = `A ${kind} from ${fmtDate(d.start_date)}${d.countries ? `, affecting ${d.countries}` : ''}${d.alert ? ` (${d.alert} alert from ${String(d.source_url || '').includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.${d.severity ? ` Severity: ${d.severity}.` : ''}${rng ? ` Latest industry insured loss estimates: ${rng}.` : ' No industry insured loss estimates have been published yet.'}`;
                 const related = significant.filter((x) => x.slug !== d.slug && x.hazard === d.hazard && !thin(x)).slice(0, 8);
                 const relHtml = related.length ? `<h2>Other ${kind} events</h2><ul>${related.map((x) => `<li><a href="/cat-monitor/${x.slug}/">${esc(x.label)}</a> <small>${fmtDate(x.start_date)}${x.countries ? ' · ' + esc(x.countries) : ''}</small></li>`).join('')}</ul>` : '';
-                page({ urlPath: `/cat-monitor/${d.slug}/`, title: `${d.label}: insured loss estimates & market news · InsuranceWatcher`, description: desc, noindex: thin(e),
-                    body: `<p><a href="/cat-monitor/">← Cat Monitor</a></p><h1>${esc(d.label)}</h1><p>${esc(intro)}</p>${table}<h2>Market headlines (${d.article_count})</h2>${articleList((d.articles || []).slice(0, 50))}${relHtml}`,
+                page({ urlPath: `/cat-monitor/${d.slug}/`, title: `${tl}: insured loss estimates & market news · InsuranceWatcher`, description: desc, noindex: thin(e),
+                    body: `<p><a href="/cat-monitor/">← Cat Monitor</a></p><h1>${esc(tl)}</h1><p>${esc(intro)}</p>${table}<h2>Market headlines (${d.article_count})</h2>${articleList((d.articles || []).slice(0, 50))}${relHtml}`,
                     // A catastrophe is not a schema.org Event (Google reads those as ticketed events and asks for
                     // offers, performer and organizer), so describe the page itself and what it is about.
-                    jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${d.label}: insured loss estimates & market news`,
+                    jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${tl}: insured loss estimates & market news`,
                         description: desc, url: `${SITE}/cat-monitor/${d.slug}/`, dateModified: new Date().toISOString().slice(0, 10),
                         about: { '@type': 'Thing', name: d.label, description: `Natural catastrophe, ${fmtDate(d.start_date)}${d.countries ? `, ${d.countries}` : ''}` },
                         isPartOf: { '@type': 'CollectionPage', name: 'Cat Monitor', url: `${SITE}/cat-monitor/` },

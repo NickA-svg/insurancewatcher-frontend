@@ -269,7 +269,9 @@ function EventPage({ slug }) {
         if (!ev) return;
         const lr = latestRange(ev.estimates);
         const rng = lr ? range(lr.lo, lr.hi, lr.currency) : null;
-        setPageMeta(`${ev.label}: insured loss estimates & market news · InsuranceWatcher`,
+        const when = new Date(String(ev.start_date).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+        const tl = /\b(19|20)\d\d\b/.test(ev.label) ? ev.label : `${ev.label} (${when})`;   // same title as the pre-rendered page
+        setPageMeta(`${tl}: insured loss estimates & market news · InsuranceWatcher`,
             `${ev.label} (${fmtDate(ev.start_date)})${rng ? `: industry insured loss estimates ${rng}` : ''}. How estimates developed, and the market headlines that followed.`);
     }, [ev]);
     if (err) return <div className="page"><Alert severity="warning" sx={{ mt: 4 }}>This event couldn't load. <Link {...linkProps('/cat-monitor/')}>Back to Cat Monitor</Link></Alert></div>;
