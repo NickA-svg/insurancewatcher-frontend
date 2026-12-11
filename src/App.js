@@ -10,13 +10,18 @@ import MarineMonitor from "./pages/MarineMonitor";
 import EnergyMonitor from "./pages/EnergyMonitor";
 import ContingencyMonitor from "./pages/ContingencyMonitor";
 import DealTracker from "./pages/DealTracker";
+import InfoPage from "./pages/InfoPage";
+import { infoPageFor } from "./infoPages";
 import { usePath, tagSlug } from "./router";
 import { tagWords } from "./components/TitleTags";
 
 function App() {
     const path = usePath();
     let page;
-    if (path.startsWith('/contingency-monitor')) {
+    const info = infoPageFor(path);
+    if (info) {
+        page = <InfoPage page={info} />;
+    } else if (path.startsWith('/contingency-monitor')) {
         page = <ContingencyMonitor />;
     } else if (path.startsWith('/energy-monitor')) {
         page = <EnergyMonitor />;

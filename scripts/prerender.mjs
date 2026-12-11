@@ -16,6 +16,8 @@ const SITE = (process.env.SITE_URL || 'https://insurancewatcher.news').replace(/
 // page titles and headings shared with the app (src/newsLabels.js is ESM inside a CommonJS package, so load it as a module from source)
 const { newsLabel, newsTitle, newsDescription } = await import('data:text/javascript,' + encodeURIComponent(
     fs.readFileSync(new URL('../src/newsLabels.js', import.meta.url), 'utf8')));
+const { INFO_PAGES } = await import('data:text/javascript,' + encodeURIComponent(
+    fs.readFileSync(new URL('../src/infoPages.js', import.meta.url), 'utf8')));
 const TAGS = ['Property', 'Casualty', 'Financial Lines', 'Cyber', 'Marine', 'Hull & War', 'Energy', 'Aviation',
     'Terrorism & PV', 'Political Risk & Credit', 'Motor', 'Reinsurance', 'Climate', 'Legislation', 'M&A', 'People'];
 const slug = (t) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -80,7 +82,7 @@ const header = (urlPath) => {
 };
 const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&amp;utm_medium=site'; // HTML-escaped: used in an href
 const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in"><p style="margin:0 0 10px;font-size:14px;color:#14212b"><b>InsuranceWatcher Weekly:</b> the re/insurance week in five minutes, free every Sunday. <a href="${NEWSLETTER}" style="color:#0b7f7a;font-weight:700">Subscribe →</a></p>InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; energy data from the US EIA, BSEE and BLS. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
-<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/energy-monitor/">Energy Insurance Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="mailto:insurancewatcher@outlook.com">Contact</a></div></div></footer>`;
+<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/marine-monitor/">Marine War Monitor</a><a href="/energy-monitor/">Energy Insurance Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
 
 // schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
 // dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
@@ -132,6 +134,15 @@ const articleList = (rows) => `<ul>${rows.map((a) => `<li><a href="${esc(a.Link)
 async function main() {
     const today = new Date().toISOString().slice(0, 10);
     const urls = [{ loc: '/', priority: '1.0', changefreq: 'hourly' }];
+    // About, contact and privacy: static, written whether or not the API answers
+    const rich = (t) => esc(t).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, txt, url) => `<a href="${url}"${/^https?:/.test(url) ? ' rel="noopener"' : ''}>${txt}</a>`);
+    for (const info of Object.values(INFO_PAGES)) {
+        page({ urlPath: info.path, title: info.title, description: info.description,
+            body: `<h1>${esc(info.h1)}</h1>${info.sections.map((sec) => `${sec.h ? `<h2>${esc(sec.h)}</h2>` : ''}${sec.p.map((x) => `<p>${rich(x)}</p>`).join('')}`).join('')}`,
+            jsonld: { '@context': 'https://schema.org', '@type': info.path === '/about/' ? 'AboutPage' : info.path === '/contact/' ? 'ContactPage' : 'WebPage',
+                name: info.h1, url: `${SITE}${info.path}` } });
+        urls.push({ loc: info.path, priority: '0.3', changefreq: 'monthly' });
+    }
     if (!API) { console.warn('prerender: REACT_APP_API_KEY not set; skipping content pages'); }
 
     // Home page: latest headlines into the main index.html
