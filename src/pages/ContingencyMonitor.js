@@ -249,8 +249,8 @@ export default function ContingencyMonitor() {
                 {weeks.length > 1 ? (
                     <Box sx={{ height: 230 }}>
                         <BarChart
-                            xAxis={[{ scaleType: 'band', data: weeks.map((w) => w.week), valueFormatter: (v, ctx) => (weeks.find((w) => w.week === v) || {}).partial && ctx && ctx.location !== 'tick' ? `${wkLabel(v)} (so far)` : wkLabel(v), tickInterval: (v, i) => weeks.length <= 13 || i % (isMobile ? 6 : 3) === 0, tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
-                            yAxis={[{ tickNumber: 4, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                            xAxis={[{ scaleType: 'band', data: weeks.map((w) => w.week), valueFormatter: (v, ctx) => (weeks.find((w) => w.week === v) || {}).partial && ctx && ctx.location !== 'tick' ? `${wkLabel(v)} (so far)` : wkLabel(v), tickInterval: (v, i) => weeks.length <= 13 || i % (isMobile ? 6 : 3) === 0, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
+                            yAxis={[{ tickNumber: 4, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                             series={typeKeys.map((k) => ({ data: weeks.map((w) => w[k] || 0), label: d.labels.type[k], color: TYPE_COLOR[k], stack: 'all' }))}
                             slotProps={{ legend: { hidden: isMobile, direction: 'row', position: { vertical: 'top', horizontal: 'middle' }, labelStyle: { fontSize: 11 }, itemMarkWidth: 9, itemMarkHeight: 9 } }}
                             margin={{ left: 32, right: 10, top: isMobile ? 10 : 44, bottom: 24 }}

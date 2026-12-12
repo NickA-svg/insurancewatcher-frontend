@@ -60,8 +60,8 @@ function LloydsCard({ data, isMobile }) {
             <Typography variant="body2" sx={{ fontWeight: 600, mt: 2 }}>Full-year combined ratio</Typography>
             <Box sx={{ height: isMobile ? 170 : 200 }}>
                 <BarChart
-                    xAxis={[{ scaleType: 'band', data: fy.map((r) => String(r.year)), tickLabelStyle: { fontSize: 11, fill: '#5b6b78' }, categoryGapRatio: 0.45 }]}
-                    yAxis={[{ min: 60, max: 115, tickNumber: 4, tickLabelStyle: { fontSize: 10, fill: MUTED }, valueFormatter: (v) => `${v}%` }]}
+                    xAxis={[{ scaleType: 'band', data: fy.map((r) => String(r.year)), tickLabelStyle: { fontSize: 12, fill: '#4b5a66' }, categoryGapRatio: 0.45 }]}
+                    yAxis={[{ min: 60, max: 115, tickNumber: 4, tickLabelStyle: { fontSize: 12, fill: MUTED }, valueFormatter: (v) => `${v}%` }]}
                     series={[
                         { data: fy.map((r) => (r.combined_ratio < 100 ? r.combined_ratio : null)), label: 'Underwriting profit', color: PROFIT, stack: 'cr', valueFormatter: (v) => (v === null ? '' : `${v}%`) },
                         { data: fy.map((r) => (r.combined_ratio >= 100 ? r.combined_ratio : null)), label: 'Underwriting loss', color: LOSS, stack: 'cr', valueFormatter: (v) => (v === null ? '' : `${v}%`) },

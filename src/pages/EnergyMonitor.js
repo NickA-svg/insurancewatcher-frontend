@@ -139,8 +139,8 @@ function Line({ series, height, yLabel, isMobile, valueFmt }) {
         <Box sx={{ height }}>
             <LineChart
                 xAxis={[{ scaleType: 'point', data: months, valueFormatter: monthLabel, tickInterval: (v, i) => i % (isMobile ? 12 : 6) === 0,
-                    tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
-                yAxis={[{ tickNumber: 4, label: yLabel, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                    tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
+                yAxis={[{ tickNumber: 4, label: yLabel, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                 series={series.map((s) => ({ data: s.data.map((x) => x.value), color: s.color, label: s.label, showMark: false,
                     valueFormatter: valueFmt }))}
                 slotProps={{ legend: { hidden: true } }}
@@ -301,8 +301,8 @@ export default function EnergyMonitor() {
                     <Box sx={{ height: 190 }}>
                         <LineChart
                             xAxis={[{ scaleType: 'point', data: off.series.map((r) => r.year), tickInterval: (v, i) => i % (isMobile ? 4 : 2) === 0,
-                                tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
-                            yAxis={[{ tickNumber: 4, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                                tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
+                            yAxis={[{ tickNumber: 4, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                             series={[{ data: off.series.map((r) => r[`${metric}_rate`]), color: OFFSHORE_COLOR[metric], label: `${m.label} per million b/d`,
                                 valueFormatter: (v) => { const r = off.series.find((x) => x[`${metric}_rate`] === v);
                                     return r ? `${v} per m b/d (${r[metric]} reported, ${r.basis})` : `${v} per m b/d`; } }]}

@@ -77,7 +77,7 @@ body{margin:0;background:#f4f6f8}
 @media (max-width:600px){.pre h1{font-size:24px}.pre-main{padding-top:18px}}
 </style>`;
 const MARK = `<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f1f2b"/><path d="M7 32 Q32 8 57 32 Q32 56 7 32 Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#13303f" stroke="#3dd2cc" stroke-width="2.6"/><circle cx="32" cy="32" r="2.6" fill="#3dd2cc"/><circle cx="35.6" cy="26" r="1.9" fill="#f0a35b"/></svg>`;
-const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/energy-monitor/', 'Energy'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Performance'], ['/securities-class-actions/', 'Class actions'], ['/insurance-m-and-a/', 'M&A']];
+const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/marine-monitor/', 'Marine'], ['/energy-monitor/', 'Energy'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Market performance'], ['/securities-class-actions/', 'Class action tracker'], ['/insurance-m-and-a/', 'M&A tracker']];
 const header = (urlPath) => {
     const on = (href) => (href === '/' ? !SECTIONS.slice(1).some(([h]) => urlPath.startsWith(h)) : urlPath.startsWith(href));
     return `<header class="pre-top"><div class="pre-top-in"><a class="pre-brand" href="/">${MARK}<span><b>Insurance<span>Watcher</span></b><small>Market intelligence</small></span></a>
@@ -163,9 +163,14 @@ async function main() {
     // Home page: latest headlines into the main index.html
     try {
         const latest = (await Promise.all([0, 1, 2].map((p) => getJSON(`articles/${p}/All/All`)))).flat();
+        let glance = '';
+        try {
+            const g = await getJSON('glance');
+            glance = g.items.length ? `<h2>At a glance</h2><ul>${g.items.map((x) => `<li><a href="${x.href}"><b>${esc(x.value)}</b> ${esc(x.label)}</a>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</li>`).join('')}</ul>` : '';
+        } catch (e) { glance = ''; }
         page({ urlPath: '/', title: 'InsuranceWatcher · Re/insurance market news, cat losses & cyber intelligence',
             description: 'Free re/insurance and London market intelligence: the latest news by line of business, a market-cycle tracker, catastrophe loss estimates, cyber exposure and market performance.',
-            body: `<h1>Latest re/insurance news</h1><p>Headlines from leading market publications, with the market cycle and the events behind it.</p>${navHtml}${articleList(latest)}`,
+            body: `<h1>Latest re/insurance news</h1><p>Headlines from leading market publications, with the market cycle and the events behind it.</p>${navHtml}${glance}${articleList(latest)}`,
             jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'InsuranceWatcher', url: SITE },
                 { '@context': 'https://schema.org', '@type': 'Organization', name: 'InsuranceWatcher', url: SITE, logo: `${SITE}/logo512.png` }] });
     } catch (e) { console.warn('prerender home:', e.message); }

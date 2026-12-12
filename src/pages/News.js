@@ -9,6 +9,7 @@ import Responses from '../services/GetResponse';
 import EventMap from '../components/EventMap';
 import { linkProps, navigate, setPageMeta, tagSlug } from '../router';
 import WeeklyBrief from '../components/WeeklyBrief';
+import AtAGlance from '../components/AtAGlance';
 import { newsDescription, newsLabel, newsTitle } from '../newsLabels';
 import "../assets/app.css"
 
@@ -174,6 +175,8 @@ export default function Home({ tag = "All" }) {
                     {tag === "All" ? "Headlines from leading market publications, with the market cycle and the events behind it." : `${tag} headlines, rate momentum and the events moving the market.`}
                 </Typography>
             </Box>
+
+            {tag === "All" && !searching && !event && <AtAGlance />}
 
             <div className="filters">
                 <Tags tag={tag} onSelect={selectTag} />

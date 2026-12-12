@@ -46,8 +46,8 @@ export default function DOTrends() {
             <Typography variant="body2" sx={{ fontWeight: 600 }}>Companies sued each year, as a share of US-listed companies</Typography>
             <Box sx={{ height: isMobile ? 180 : 220 }}>
                 <BarChart
-                    xAxis={[{ scaleType: 'band', data: t.series.map((s) => String(s.year)), tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
-                    yAxis={[{ tickNumber: 4, valueFormatter: (v) => `${v}%`, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                    xAxis={[{ scaleType: 'band', data: t.series.map((s) => String(s.year)), tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
+                    yAxis={[{ tickNumber: 4, valueFormatter: (v) => `${v}%`, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                     series={[false, true].map((wave) => ({
                         stack: 'rate', color: wave ? MUTED : BAR, label: wave ? 'Merger-objection wave' : 'Share sued',
                         data: t.series.map((s) => (waveYears.has(s.year) === wave ? s.rate_pct : null)),
@@ -100,8 +100,8 @@ export default function DOTrends() {
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>Share of companies sued each year, by size (public float)</Typography>
                     <Box sx={{ height: isMobile ? 150 : 170 }}>
                         <BarChart
-                            xAxis={[{ scaleType: 'band', data: ['Smallest fifth', '2nd', '3rd', '4th', 'Largest fifth'], tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
-                            yAxis={[{ tickNumber: 3, valueFormatter: (v) => `${v}%`, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                            xAxis={[{ scaleType: 'band', data: ['Smallest fifth', '2nd', '3rd', '4th', 'Largest fifth'], tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
+                            yAxis={[{ tickNumber: 3, valueFormatter: (v) => `${v}%`, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                             series={[{ data: size.quintiles.map((q) => q.rate_pct), color: BAR, label: 'Share sued a year',
                                 valueFormatter: (v) => { const r = rowFor(size.quintiles, (q) => q.rate_pct, v);
                                     return r ? `${pct(v, 2)} (${r.sued} of ${r.companies.toLocaleString()} company-years)` : pct(v, 2); } }]}

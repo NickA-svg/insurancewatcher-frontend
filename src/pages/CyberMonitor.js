@@ -44,8 +44,8 @@ function MonthBars({ months, series, height, isMobile }) {
         <Box sx={{ height }}>
             <BarChart
                 xAxis={[{ scaleType: 'band', data: m, valueFormatter: monthLabel, categoryGapRatio: 0.35,
-                    tickLabelStyle: { fontSize: 10, fill: '#5b6b78' }, tickInterval: (v, i) => i % (isMobile ? 3 : 4) === 0 }]}
-                yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                    tickLabelStyle: { fontSize: 12, fill: '#4b5a66' }, tickInterval: (v, i) => i % (isMobile ? 3 : 4) === 0 }]}
+                yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                 series={series.map((s) => ({ ...s, data: s.data.slice(-keep) }))}
                 slotProps={{ legend: { hidden: true } }}
                 margin={{ left: 32, right: 8, top: 10, bottom: 24 }}
@@ -273,8 +273,8 @@ export default function CyberMonitor() {
                     {d.momentum.some((m) => m.signals >= 10) ? (
                         <Box sx={{ height: 150 }}>
                             <BarChart
-                                xAxis={[{ scaleType: 'band', data: d.momentum.map((m) => m.quarter), tickLabelStyle: { fontSize: 10, fill: '#5b6b78' }, categoryGapRatio: 0.4 }]}
-                                yAxis={[{ min: -100, max: 100, tickNumber: 3, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                                xAxis={[{ scaleType: 'band', data: d.momentum.map((m) => m.quarter), tickLabelStyle: { fontSize: 12, fill: '#4b5a66' }, categoryGapRatio: 0.4 }]}
+                                yAxis={[{ min: -100, max: 100, tickNumber: 3, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                                 series={[{ data: d.momentum.map((m) => (m.signals >= 10 && m.value > 0 ? m.value : null)), color: C.up, stack: 'm', label: 'Hardening' },
                                     { data: d.momentum.map((m) => (m.signals >= 10 && m.value < 0 ? m.value : null)), color: C.down, stack: 'm', label: 'Softening' }]}
                                 slotProps={{ legend: { hidden: true } }}

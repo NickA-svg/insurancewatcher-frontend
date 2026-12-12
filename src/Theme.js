@@ -24,6 +24,12 @@ export default createTheme({
             defaultProps: { elevation: 0 },
             styleOverrides: { root: { border: "1px solid #e3e8ec" } },
         },
-        MuiChip: { styleOverrides: { root: { fontWeight: 500 } } },
+        MuiChip: {
+            styleOverrides: {
+                root: { fontWeight: 500 },
+                // clickable chips (filters) need a tap target a thumb can hit on a phone
+                clickable: { "@media (max-width:599px)": { height: 36, borderRadius: 18, paddingLeft: 4, paddingRight: 4 } },
+            },
+        },
     },
 });

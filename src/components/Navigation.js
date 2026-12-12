@@ -16,9 +16,10 @@ export const MONITORS = [
     { to: '/contingency-monitor/', label: 'Contingency', blurb: 'Cancelled and postponed live events', dot: '#2e9e6a' },
 ];
 const DATA = [
-    { to: '/market-performance/', label: 'Performance', long: 'Market performance' },
-    { to: '/securities-class-actions/', label: 'Class actions', long: 'Securities class actions' },
-    { to: '/insurance-m-and-a/', label: 'M&A', long: 'Insurance M&A tracker' },
+    // Bar labels are the page titles, shortened only where the bar has no room for the whole title
+    { to: '/market-performance/', label: 'Market performance', long: 'Market performance' },
+    { to: '/securities-class-actions/', label: 'Class action tracker', long: 'Securities class action tracker' },
+    { to: '/insurance-m-and-a/', label: 'M&A tracker', long: 'Insurance M&A tracker' },
 ];
 const MAIL = 'mailto:insurancewatcher@outlook.com';
 
@@ -58,7 +59,7 @@ export default function NavigationBar({ path = '/' }) {
                     <BarLink to="/" active={isNews(path)}>News</BarLink>
                     <BarLink active={!!onMonitor} aria-haspopup="true" aria-expanded={Boolean(menuEl)} aria-controls="monitors-menu"
                         onClick={(e) => setMenuEl(e.currentTarget)} endIcon={<KeyboardArrowDownIcon sx={{ transition: 'transform 150ms', transform: menuEl ? 'rotate(180deg)' : 'none' }} />}>
-                        {onMonitor ? `Monitors · ${onMonitor.label}` : 'Monitors'}
+                        Monitors{onMonitor && <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>&nbsp;· {onMonitor.label}</Box>}
                     </BarLink>
                     {DATA.map((d) => <BarLink key={d.to} to={d.to} active={on(path, d.to)}>{d.label}</BarLink>)}
                 </Box>
@@ -101,14 +102,14 @@ export default function NavigationBar({ path = '/' }) {
                     {MONITORS.map((m) => (
                         <ListItemButton key={m.to} component="a" href={m.to} onClick={go(m.to)} selected={on(path, m.to)} sx={{ gap: 1.5, alignItems: 'flex-start' }}>
                             <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: m.dot, mt: '7px', flexShrink: 0 }} />
-                            <ListItemText primary={m.label === 'Cat Monitor' ? m.label : `${m.label} Monitor`} secondary={m.blurb} primaryTypographyProps={{ fontWeight: 600, fontSize: 15 }} secondaryTypographyProps={{ fontSize: 12.5 }} />
+                            <ListItemText primary={m.label === 'Cat Monitor' ? m.label : `${m.label} Monitor`} secondary={m.blurb} primaryTypographyProps={{ fontWeight: 600, fontSize: 15, sx: { whiteSpace: 'normal' } }} secondaryTypographyProps={{ fontSize: 12.5, sx: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }} />
                         </ListItemButton>
                     ))}
                     <Divider />
                     <ListSubheader sx={{ lineHeight: '36px' }}>Data</ListSubheader>
                     {DATA.map((d) => (
                         <ListItemButton key={d.to} component="a" href={d.to} onClick={go(d.to)} selected={on(path, d.to)}>
-                            <ListItemText primary={d.long} primaryTypographyProps={{ fontWeight: 600, fontSize: 15 }} />
+                            <ListItemText primary={d.long} primaryTypographyProps={{ fontWeight: 600, fontSize: 15, sx: { whiteSpace: 'normal' } }} />
                         </ListItemButton>
                     ))}
                     <Divider />

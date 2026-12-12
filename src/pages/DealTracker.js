@@ -111,8 +111,8 @@ function Pace({ pace }) {
             <Typography variant="body2" sx={{ fontWeight: 600 }}>Deals first reported each quarter</Typography>
             <Box sx={{ height: isMobile ? 160 : 190 }}>
                 <BarChart
-                    xAxis={[{ scaleType: 'band', data: s.map((q) => q.quarter.replace(' ', '\n')), tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
-                    yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                    xAxis={[{ scaleType: 'band', data: s.map((q) => q.quarter.replace(' ', '\n')), tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
+                    yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                     series={[false, true].map((partial) => ({
                         stack: 'q', color: partial ? MUTED : BAR, label: partial ? 'Quarter so far' : 'Deals',
                         data: s.map((q) => (q.partial === partial ? q.deals : null)),
@@ -293,8 +293,8 @@ function Acquirer({ slug }) {
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>Deals by year</Typography>
                         <Box sx={{ height: isMobile ? 150 : 170 }}>
                             <BarChart
-                                xAxis={[{ scaleType: 'band', data: years.map((y) => String(y.year)), tickLabelStyle: { fontSize: 10, fill: '#5b6b78' } }]}
-                                yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                                xAxis={[{ scaleType: 'band', data: years.map((y) => String(y.year)), tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
+                                yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                                 series={[{ data: years.map((y) => y.deals), color: BAR, label: 'Deals', valueFormatter: (v) => `${v} deals` }]}
                                 slotProps={{ legend: { hidden: true } }}
                                 margin={{ left: 32, right: 8, top: 10, bottom: 24 }}

@@ -98,9 +98,9 @@ function Panel({ months, series, height, yFormat, events, showX, sx, isMobile, y
             <ResponsiveChartContainer
                 series={series}
                 xAxis={[{ id: 'm', scaleType: 'band', data: months, valueFormatter: monthLabel,
-                    tickLabelStyle: { fontSize: 11, fill: '#5b6b78' },
+                    tickLabelStyle: { fontSize: 12, fill: '#4b5a66' },
                     tickInterval: (v, i) => i % (isMobile ? 6 : 3) === 0 }]}
-                yAxis={[{ id: 'y', min: yMin, max: yMax, tickNumber: 3, tickLabelStyle: { fontSize: 10, fill: '#8796a2' }, valueFormatter: yFormat }]}
+                yAxis={[{ id: 'y', min: yMin, max: yMax, tickNumber: 3, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' }, valueFormatter: yFormat }]}
                 margin={{ ...MARGIN, bottom: showX ? 26 : MARGIN.bottom }}
                 sx={sx}
             >

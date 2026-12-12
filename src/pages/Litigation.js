@@ -142,8 +142,8 @@ export default function Litigation() {
                                     <Typography variant="body2" sx={{ fontWeight: 600 }}>Newly announced per month</Typography>
                                     <Box sx={{ height: isMobile ? 160 : 190 }}>
                                         <BarChart
-                                            xAxis={[{ scaleType: 'band', data: months, valueFormatter: monthLabel, tickLabelStyle: { fontSize: 11, fill: '#5b6b78' } }]}
-                                            yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                                            xAxis={[{ scaleType: 'band', data: months, valueFormatter: monthLabel, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
+                                            yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                                             series={[{ data: monthly.map((m) => m.n), color: BAR, label: 'Cases' }]}
                                             slotProps={{ legend: { hidden: true } }}
                                             margin={{ left: 36, right: 10, top: 10, bottom: 26 }}

@@ -87,8 +87,8 @@ function MonthBars({ rows, keys, colors, labels, height, isMobile }) {
         <Box sx={{ height }}>
             <BarChart
                 xAxis={[{ scaleType: 'band', data: m, valueFormatter: monthLabel, categoryGapRatio: 0.35,
-                    tickLabelStyle: { fontSize: 10, fill: '#5b6b78' }, tickInterval: (v, i) => i % (isMobile ? 3 : 2) === 0 }]}
-                yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 10, fill: '#8796a2' } }]}
+                    tickLabelStyle: { fontSize: 12, fill: '#4b5a66' }, tickInterval: (v, i) => i % (isMobile ? 3 : 2) === 0 }]}
+                yAxis={[{ tickNumber: 3, tickLabelStyle: { fontSize: 12, fill: '#4b5a66' } }]}
                 series={keys.map((k) => ({ data: rows.map((r) => r[k] || 0), stack: 'a', color: colors[k], label: labels[k] }))}
                 slotProps={{ legend: { hidden: true } }}
                 margin={{ left: 28, right: 8, top: 10, bottom: 24 }}
