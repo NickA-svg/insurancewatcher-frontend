@@ -19,6 +19,18 @@ const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLoc
 const sym = (c) => ({ USD: '$', EUR: '€', GBP: '£' }[c] || (c ? c + ' ' : ''));
 const money = (v, c) => (v == null ? '' : v >= 1e9 ? `${sym(c)}${(v / 1e9).toFixed(1).replace(/\.0$/, '')}bn` : `${sym(c)}${Math.round(v / 1e6)}m`);
 const pFmt = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(p < 0.01 ? 3 : 2)}`);
+const monthYr = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '');
+// Same wording as scripts/prerender.mjs, so the title doesn't change once the app loads.
+export const buyerTitle = (a) => (a.last12 > 0
+    ? `${a.acquirer} acquisitions: ${a.last12} deal${a.last12 === 1 ? '' : 's'} in the last 12 months, latest ${monthYr(a.latest)}`
+    : `${a.acquirer} acquisitions: ${a.total} insurance deals, latest ${monthYr(a.latest)}`) + ' · InsuranceWatcher';
+export const buyerDescription = (a, c) => {
+    const d = a.deals[0];
+    const extra = c ? [c.news_count ? `${c.news_count} headline${c.news_count === 1 ? '' : 's'} from the last 12 months` : null, c.cyber.length ? 'cyber events' : null,
+        c.cases.length ? 'securities lawsuits' : null, c.results.length ? 'reported results' : null].filter(Boolean) : [];
+    return `Latest deal: ${d.target}, ${fmtDate(d.first_seen)}. ${a.total} insurance deals by ${a.acquirer} tracked since ${String(a.first).slice(0, 4)}`
+        + (extra.length ? `, plus ${extra.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : '') + ', each linked to its source.';
+};
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 function Stat({ value, label }) {
@@ -252,13 +264,17 @@ function Acquirer({ slug }) {
     const isMobile = useMediaQuery('(max-width:600px)');
     const [data, setData] = React.useState(null);
     const [error, setError] = React.useState(false);
+    const [company, setCompany] = React.useState(null);
+    const [showAll, setShowAll] = React.useState(false);
     React.useEffect(() => {
         setData(null);
+        setCompany(null);
         setError(false);
+        const company = fetch(`${API}company/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
         fetch(`${API}deals/acquirer/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
             setData(d);
-            setPageMeta(`${d.acquirer} acquisitions: insurance M&A deals since ${new Date(d.first).getFullYear()} · InsuranceWatcher`,
-                `${d.total} insurance deals by ${d.acquirer} tracked from the news: brokers, MGAs and insurers bought, by year, segment and region, each linked to its source.`);
+            setPageMeta(buyerTitle(d), buyerDescription(d, null));
+            company.then((c) => { setCompany(c); if (c) setPageMeta(buyerTitle(d), buyerDescription(d, c)); });
         }).catch(() => setError(true));
     }, [slug]);
     if (error) return <Alert severity="warning">We don't track any deals for this buyer. <Link {...linkProps(BASE)}>See all insurance M&A</Link>.</Alert>;
@@ -294,8 +310,10 @@ function Acquirer({ slug }) {
             </Card>
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
                 <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>{data.acquirer}'s deals</Typography>
-                {data.deals.map((d) => <DealRow key={d.deal_id} d={d} labels={data.status_labels} showBuyer={false} />)}
+                {data.deals.slice(0, showAll ? undefined : 15).map((d) => <DealRow key={d.deal_id} d={d} labels={data.status_labels} showBuyer={false} />)}
+                {data.deals.length > 15 && !showAll && <Button size="small" sx={{ mt: 1 }} onClick={() => setShowAll(true)}>Show all {data.deals.length} deals</Button>}
             </Card>
+            {company && <CompanyFile c={company} />}
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 3 }}>
                 Built from the M&A headlines InsuranceWatcher collects; deals by subsidiaries reported under their own name are listed under that name. * segment inferred from the buyer.
             </Typography>
@@ -312,7 +330,7 @@ export default function DealTracker({ slug }) {
                     {slug ? <AcquirerName slug={slug} /> : 'Insurance M&A tracker'}
                 </Typography>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    {slug ? 'Every insurance acquisition we have tracked for this buyer, each linked to the reports it came from.'
+                    {slug ? 'Every insurance acquisition we have tracked for this company, with its latest headlines and, where we have them, cyber events, securities lawsuits and reported results. Each item links to its source.'
                         : 'Who is buying brokers, MGAs and insurers: every insurance deal we find in the news, grouped into one record per deal, with the most active acquirers and prices where they are published.'}
                 </Typography>
                 {!slug && <UpdatedNote name="deals" />}
@@ -322,11 +340,77 @@ export default function DealTracker({ slug }) {
     );
 }
 
+const LINK_ROW = { py: 1, borderBottom: '1px solid #eef2f4' };
+
+// What else the site holds on this company: headlines, cyber events, securities lawsuits, reported results.
+function CompanyFile({ c }) {
+    const [more, setMore] = React.useState(false);
+    const news = c.news.slice(0, more ? 25 : 8);
+    const r = c.results[0];
+    return (
+        <>
+            {r && (
+                <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
+                    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>Reported results</Typography>
+                    {c.results.map((x) => (
+                        <Box key={x.company + (x.segment || '')} sx={LINK_ROW}>
+                            <Typography variant="body2">
+                                {x.company}{x.segment ? ` (${x.segment})` : ''}: combined ratio <b>{x.latest.value}%</b> for {x.latest.label}
+                                {x.prior ? `, against ${x.prior.value}% a year earlier` : ''}.{' '}
+                                <Link href={x.latest.link} target="_blank" rel="noopener">{host(x.latest.link)}</Link>
+                            </Typography>
+                        </Box>
+                    ))}
+                    <Typography variant="caption" color="text.secondary">Figures as reported in results headlines. <Link {...linkProps('/market-performance/')}>Compare insurers' results</Link>.</Typography>
+                </Card>
+            )}
+            <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
+                <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>In the news</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
+                    {c.news_count ? `${c.news_count} headline${c.news_count === 1 ? '' : 's'} in the last 12 months from the sources we read.` : 'No headlines naming this company in the last 12 months.'}
+                    {c.matching === 'qualified' ? ' The name is also an everyday word, so only headlines that clearly mean the company are shown.' : ''}
+                </Typography>
+                {news.map((n) => (
+                    <Box key={n.link} sx={LINK_ROW}>
+                        <Link href={n.link} target="_blank" rel="noopener" underline="hover" color="text.primary" sx={{ fontSize: 15 }}>{n.title}</Link>
+                        <Typography variant="caption" color="text.secondary" component="div">{fmtDate(n.date)} · {n.source}</Typography>
+                    </Box>
+                ))}
+                {c.news.length > 8 && !more && <Button size="small" sx={{ mt: 1 }} onClick={() => setMore(true)}>Show {Math.min(c.news.length, 25) - 8} more</Button>}
+            </Card>
+            {c.cyber.length > 0 && (
+                <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
+                    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>Cyber events</Typography>
+                    {c.cyber.map((e) => (
+                        <Box key={e.slug} sx={LINK_ROW}>
+                            <Link {...linkProps('/cyber-monitor/')} underline="hover" color="text.primary">{e.label}</Link>
+                            <Typography variant="caption" color="text.secondary" component="div">{e.kind} · from {fmtDate(e.start_date)} · {e.article_count} report{e.article_count === 1 ? '' : 's'}</Typography>
+                        </Box>
+                    ))}
+                    <Typography variant="caption" color="text.secondary">Cyber incidents named in the news, from the <Link {...linkProps('/cyber-monitor/')}>Cyber Monitor</Link>.</Typography>
+                </Card>
+            )}
+            {c.cases.length > 0 && (
+                <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
+                    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>Securities lawsuits</Typography>
+                    {c.cases.map((k) => (
+                        <Box key={k.ticker + k.kind + k.first_seen} sx={LINK_ROW}>
+                            <Typography variant="body2">{k.company} ({k.ticker}): {k.kind === 'sca' ? 'securities class action filed' : 'shareholder derivative suit'}, first reported {fmtDate(k.first_seen)}.{' '}
+                                {k.latest_link && <Link href={k.latest_link} target="_blank" rel="noopener">{host(k.latest_link)}</Link>}</Typography>
+                        </Box>
+                    ))}
+                    <Typography variant="caption" color="text.secondary">Allegations made in filed lawsuits, not findings. See the <Link {...linkProps('/securities-class-actions/')}>securities class action tracker</Link>.</Typography>
+                </Card>
+            )}
+        </>
+    );
+}
+
 // The heading shows the buyer's name as soon as it is known; the slug reads well enough until then.
 function AcquirerName({ slug }) {
     const [name, setName] = React.useState(slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '));
     React.useEffect(() => {
         fetch(`${API}deals/acquirer/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setName(d.acquirer)).catch(() => {});
     }, [slug]);
-    return <>{name} acquisitions</>;
+    return <>{name} acquisitions and news</>;
 }

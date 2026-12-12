@@ -25,6 +25,7 @@ const TAGS = ['Property', 'Casualty', 'Financial Lines', 'Cyber', 'Marine', 'Hul
 const slug = (t) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const monthYr = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 const bn = (v) => (v >= 10e9 ? (v / 1e9).toFixed(0) : (v / 1e9).toFixed(1));
 const sym = (c) => ({ USD: '$', EUR: '€', GBP: '£' }[c] || (c ? c + ' ' : '$'));
@@ -382,10 +383,27 @@ async function main() {
                 const a = await getJSON(`deals/acquirer/${encodeURIComponent(b.slug)}`);
                 const segs = a.segments.slice(0, 3).map((x) => `${esc(x.segment.toLowerCase())} (${x.deals})`).join(', ');
                 const yrs = a.by_year.map((y) => `<tr><td>${y.year}</td><td>${y.deals}</td></tr>`).join('');
-                page({ urlPath: `/insurance-m-and-a/${b.slug}/`, title: `${a.acquirer} acquisitions: insurance M&A deals since ${String(a.first).slice(0, 4)} · InsuranceWatcher`,
-                    description: `${a.total} insurance deals by ${a.acquirer} tracked from the news since ${String(a.first).slice(0, 4)}, ${a.last12} in the last 12 months: brokers, MGAs and insurers bought, each linked to its source.`,
-                    body: `<p><a href="/insurance-m-and-a/">← Insurance M&amp;A tracker</a></p><h1>${esc(a.acquirer)} acquisitions</h1><p>${a.total} insurance deals by ${esc(a.acquirer)} tracked since ${fmtDate(a.first)}, ${a.last12} in the last 12 months. Mostly: ${segs}.</p><h2>Deals by year</h2><table><tr><th>Year</th><th>Deals</th></tr>${yrs}</table><h2>Deals</h2><ul>${a.deals.map((d) => dealLi(d, false)).join('')}</ul><p><small>Built from the M&amp;A headlines InsuranceWatcher collects; counts reflect the sources read, which have grown over time.</small></p>`,
-                    jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${a.acquirer} acquisitions`, url: `${SITE}/insurance-m-and-a/${b.slug}/`,
+                let c = null;
+                try { c = await getJSON(`company/${encodeURIComponent(b.slug)}`); } catch (e) { c = null; }
+                // Same wording as buyerTitle / buyerDescription in src/pages/DealTracker.js.
+                const title = (a.last12 > 0 ? `${a.acquirer} acquisitions: ${a.last12} deal${a.last12 === 1 ? '' : 's'} in the last 12 months, latest ${monthYr(a.latest)}`
+                    : `${a.acquirer} acquisitions: ${a.total} insurance deals, latest ${monthYr(a.latest)}`) + ' · InsuranceWatcher';
+                const extra = c ? [c.news_count ? `${c.news_count} headline${c.news_count === 1 ? '' : 's'} from the last 12 months` : null, c.cyber.length ? 'cyber events' : null,
+                    c.cases.length ? 'securities lawsuits' : null, c.results.length ? 'reported results' : null].filter(Boolean) : [];
+                const description = `Latest deal: ${a.deals[0].target}, ${fmtDate(a.deals[0].first_seen)}. ${a.total} insurance deals by ${a.acquirer} tracked since ${String(a.first).slice(0, 4)}`
+                    + (extra.length ? `, plus ${extra.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : '') + ', each linked to its source.';
+                let more = '';
+                if (c) {
+                    more += c.results.length ? `<h2>Reported results</h2><ul>${c.results.map((x) => `<li>${esc(x.company)}${x.segment ? ` (${esc(x.segment)})` : ''}: combined ratio ${x.latest.value}% for ${esc(x.latest.label)}${x.prior ? `, against ${x.prior.value}% a year earlier` : ''} · <a href="${esc(x.latest.link)}" rel="noopener">${esc(host(x.latest.link))}</a></li>`).join('')}</ul>` : '';
+                    more += `<h2>In the news</h2><p>${c.news_count ? `${c.news_count} headline${c.news_count === 1 ? '' : 's'} naming ${esc(a.acquirer)} in the last 12 months.` : `No headlines naming ${esc(a.acquirer)} in the last 12 months.`}</p>`
+                        + (c.news.length ? `<ul>${c.news.slice(0, 15).map((n) => `<li><a href="${esc(n.link)}" rel="noopener">${esc(n.title)}</a><small>${fmtDate(n.date)} · ${esc(n.source)}</small></li>`).join('')}</ul>` : '');
+                    more += c.cyber.length ? `<h2>Cyber events</h2><ul>${c.cyber.map((e) => `<li><a href="/cyber-monitor/">${esc(e.label)}</a><small>${esc(e.kind)} · from ${fmtDate(e.start_date)}</small></li>`).join('')}</ul>` : '';
+                    more += c.cases.length ? `<h2>Securities lawsuits</h2><ul>${c.cases.map((k) => `<li>${esc(k.company)} (${esc(k.ticker)}): ${k.kind === 'sca' ? 'securities class action filed' : 'shareholder derivative suit'}, first reported ${fmtDate(k.first_seen)}${k.latest_link ? ` · <a href="${esc(k.latest_link)}" rel="noopener">${esc(host(k.latest_link))}</a>` : ''}</li>`).join('')}</ul><p><small>Allegations made in filed lawsuits, not findings.</small></p>` : '';
+                }
+                page({ urlPath: `/insurance-m-and-a/${b.slug}/`, title, description,
+                    body: `<p><a href="/insurance-m-and-a/">← Insurance M&amp;A tracker</a></p><h1>${esc(a.acquirer)} acquisitions and news</h1><p>${a.total} insurance deals by ${esc(a.acquirer)} tracked since ${fmtDate(a.first)}, ${a.last12} in the last 12 months; the latest, ${esc(a.deals[0].target)}, was reported on ${fmtDate(a.latest)}. Mostly: ${segs}.</p><h2>Deals by year</h2><table><tr><th>Year</th><th>Deals</th></tr>${yrs}</table><h2>Deals</h2><ul>${a.deals.map((d) => dealLi(d, false)).join('')}</ul>${more}<p><small>Built from the headlines InsuranceWatcher collects; counts reflect the sources read, which have grown over time.</small></p>`,
+                    jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${a.acquirer} acquisitions and news`, url: `${SITE}/insurance-m-and-a/${b.slug}/`,
+                        description, dateModified: today, about: { '@type': 'Organization', name: a.acquirer },
                         isPartOf: { '@type': 'CollectionPage', name: 'Insurance M&A tracker', url: `${SITE}/insurance-m-and-a/` } } });
                 urls.push({ loc: `/insurance-m-and-a/${b.slug}/`, priority: '0.6', changefreq: 'weekly' });
             } catch (e) { console.warn(`prerender buyer ${b.slug}:`, e.message); }
