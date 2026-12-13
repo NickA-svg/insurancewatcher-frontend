@@ -1,4 +1,4 @@
-import NavigationBar, { MONITORS } from "./Navigation"
+import NavigationBar, { MONITORS, GUIDES } from "./Navigation"
 import ScrollButton from "./ScrollComponent";
 import ErrorBoundary from "./ErrorBoundary";
 import AdSlot, { showsAd } from "./AdSlot";
@@ -36,6 +36,7 @@ const Layout = ({ children, path }) => {
                         {MONITORS.map((m) => (
                             <a key={m.to} {...linkProps(m.to)}>{m.label === 'Cat Monitor' ? m.label : `${m.label} Monitor`}</a>
                         ))}
+                        {GUIDES.map((m) => <a key={m.to} {...linkProps(m.to)}>{m.label}</a>)}
                     </nav>
                     <nav className="footer-col" aria-label="Data">
                         <h2>Data</h2>

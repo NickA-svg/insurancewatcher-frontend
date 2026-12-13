@@ -5,8 +5,11 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { BarChart } from '@mui/x-charts/BarChart';
 import MarineMap, { KIND_STYLE } from '../components/MarineMap';
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
+import LatestLosses from '../components/LatestLosses';
 import { setPageMeta } from '../router';
 import "../assets/app.css"
+
+const MARINE_LINES = ['marine', 'war'];
 
 const API = process.env.REACT_APP_API_KEY;
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -117,12 +120,12 @@ export default function MarineMonitor() {
     const isMobile = useMediaQuery('(max-width:600px)');
 
     React.useEffect(() => {
-        setPageMeta('Marine War Monitor: shipping attacks, JWC Listed Areas & war risk for insurers · InsuranceWatcher',
-            'Maritime security incidents, JWC Listed Areas changes, shipping chokepoints and what they mean for hull war, cargo war and war P&I insurance. Every item linked to its source.');
+        setPageMeta('Marine & war risk: ship casualties, attacks on shipping, JWC Listed Areas · InsuranceWatcher',
+            'Ship fires, groundings, collisions and sinkings as they are reported, attacks on shipping, JWC Listed Areas changes and chokepoints, and what each means for hull, cargo, P&I and war covers. Every item linked to its source.');
         fetch(`${API}marine`).then((r) => (r.ok ? r.json() : Promise.reject())).then(setD).catch(() => setErr(true));
     }, []);
 
-    if (err) return <div className="page"><Alert severity="warning" sx={{ mt: 3 }}>The Marine War Monitor couldn't load. Please try again shortly.</Alert></div>;
+    if (err) return <div className="page"><Alert severity="warning" sx={{ mt: 3 }}>The Marine & war risk page couldn't load. Please try again shortly.</Alert></div>;
     if (!d) return <div className="page"><div className="loader-div"><CircularProgress color="secondary" /></div></div>;
 
     const since = new Date(new Date(d.updated).getTime() - 90 * 864e5).toISOString().slice(0, 10);
@@ -140,13 +143,15 @@ export default function MarineMonitor() {
     return (
         <div className="page">
             <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1.5 }}>
-                <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>Marine War Monitor</Typography>
+                <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>Marine &amp; war risk</Typography>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    War risk at sea through an insurer's eyes: where ships are being attacked or seized, which waters the London market lists as higher risk,
-                    the chokepoints that matter, and which covers each event tests. Every item links to its source.
+                    Risk at sea through an insurer's eyes: ship casualties as they are reported, where ships are being attacked or seized, which waters
+                    the London market lists as higher risk, the chokepoints that matter, and which covers each event tests. Every item links to its source.
                 </Typography>
                 <UpdatedNote name="marine" />
             </Box>
+
+            <LatestLosses lines={MARINE_LINES} filter="marine" title="Latest ship casualties and attacks" />
 
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, bgcolor: '#f3faf9', borderColor: '#cfe9e6' }}>
                 <Typography variant="subtitle1" sx={{ mb: 0.75 }}>What the data says</Typography>

@@ -11,9 +11,13 @@ import { linkProps, navigate } from '../router';
 export const MONITORS = [
     { to: '/cat-monitor/', label: 'Cat Monitor', blurb: 'Natural catastrophes and loss estimates', dot: '#c0392b' },
     { to: '/cyber-monitor/', label: 'Cyber', blurb: 'Exploited vulnerabilities and breaches', dot: '#7c5cc4' },
-    { to: '/marine-monitor/', label: 'Marine War', blurb: 'Attacks on shipping and war risk', dot: '#1f6f8b' },
-    { to: '/energy-monitor/', label: 'Energy', blurb: 'Energy losses, offshore safety, prices', dot: '#d9822b' },
+    { to: '/large-loss-monitor/', label: 'Large Loss', blurb: 'Fires, ship casualties, crashes, verdicts, insolvencies', dot: '#8b1e1e' },
     { to: '/contingency-monitor/', label: 'Contingency', blurb: 'Cancelled and postponed live events', dot: '#2e9e6a' },
+];
+// Deeper pages behind the Large Loss Monitor's marine and energy views: linked from it and from the footer
+export const GUIDES = [
+    { to: '/marine-monitor/', label: 'Marine & war risk' },
+    { to: '/energy-monitor/', label: 'Energy insurance market' },
 ];
 const DATA = [
     // Bar labels are the page titles, shortened only where the bar has no room for the whole title

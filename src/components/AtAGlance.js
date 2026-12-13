@@ -3,7 +3,7 @@ import { Box, Link, Typography } from '@mui/material';
 import { linkProps } from '../router';
 
 const API = process.env.REACT_APP_API_KEY;
-const DOT = { cat: '#c0392b', cyber: '#7c5cc4', contingency: '#2e9e6a', deals: '#22b8b1', suits: '#122d42' };
+const DOT = { largeloss: '#8b1e1e', cat: '#c0392b', cyber: '#7c5cc4', contingency: '#2e9e6a', deals: '#22b8b1', suits: '#122d42' };
 
 // One live number from each of five monitors, above the news on the homepage: shows what only this site tracks.
 export default function AtAGlance() {

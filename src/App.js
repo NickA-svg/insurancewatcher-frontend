@@ -9,6 +9,7 @@ import CyberMonitor from "./pages/CyberMonitor";
 import MarineMonitor from "./pages/MarineMonitor";
 import EnergyMonitor from "./pages/EnergyMonitor";
 import ContingencyMonitor from "./pages/ContingencyMonitor";
+import LargeLossMonitor from "./pages/LargeLossMonitor";
 import DealTracker from "./pages/DealTracker";
 import InfoPage from "./pages/InfoPage";
 import { infoPageFor } from "./infoPages";
@@ -22,6 +23,8 @@ function App() {
     const info = infoPageFor(path) || weekPageFor(path);
     if (info) {
         page = <InfoPage page={info} />;
+    } else if (path.startsWith('/large-loss-monitor')) {
+        page = <LargeLossMonitor />;
     } else if (path.startsWith('/contingency-monitor')) {
         page = <ContingencyMonitor />;
     } else if (path.startsWith('/energy-monitor')) {

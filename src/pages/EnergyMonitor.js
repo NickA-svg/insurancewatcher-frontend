@@ -5,8 +5,11 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { LineChart } from '@mui/x-charts/LineChart';
 import WeeklyBrief from '../components/WeeklyBrief';
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
+import LatestLosses from '../components/LatestLosses';
 import { linkProps, navigate, setPageMeta } from '../router';
 import "../assets/app.css"
+
+const ENERGY_LINES = ['energy'];
 
 const API = process.env.REACT_APP_API_KEY;
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -194,12 +197,12 @@ export default function EnergyMonitor() {
     const isMobile = useMediaQuery('(max-width:600px)');
 
     React.useEffect(() => {
-        setPageMeta('Energy Insurance Monitor: energy losses, offshore safety trends & market signals · InsuranceWatcher',
+        setPageMeta('The energy insurance market: losses, offshore safety trends, values and prices · InsuranceWatcher',
             'Refinery, offshore, pipeline, power and renewables loss events with market-loss figures, US offshore incident trends per barrel, oil prices, replacement-cost inflation and energy insurance rate signals. Every item linked to its source.');
         fetch(`${API}energy`).then((r) => (r.ok ? r.json() : Promise.reject())).then(setD).catch(() => setErr(true));
     }, []);
 
-    if (err) return <div className="page"><Alert severity="warning" sx={{ mt: 3 }}>The Energy Insurance Monitor couldn't load. Please try again shortly.</Alert></div>;
+    if (err) return <div className="page"><Alert severity="warning" sx={{ mt: 3 }}>The energy insurance market page couldn't load. Please try again shortly.</Alert></div>;
     if (!d) return <div className="page"><div className="loader-div"><CircularProgress color="secondary" /></div></div>;
 
     const t = d.tiles;
@@ -212,7 +215,7 @@ export default function EnergyMonitor() {
     return (
         <div className="page">
             <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1.5 }}>
-                <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>Energy Insurance Monitor</Typography>
+                <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>The energy insurance market</Typography>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                     Energy insurance is what lets the world drill, refine, pipe and generate with confidence, and finance the wind farms and batteries of the
                     transition. This page reads the sector the way an energy underwriter does: what is going wrong, whether the risk is getting better or
@@ -220,6 +223,8 @@ export default function EnergyMonitor() {
                 </Typography>
                 <UpdatedNote name="energy" />
             </Box>
+
+            <LatestLosses lines={ENERGY_LINES} filter="energy" title="Latest energy losses" />
 
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, bgcolor: '#f3faf9', borderColor: '#cfe9e6' }}>
                 <Typography variant="subtitle1" component="h2" sx={{ mb: 0.75 }}>What the data says</Typography>
