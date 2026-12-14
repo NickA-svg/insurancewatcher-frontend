@@ -123,6 +123,17 @@ function EventDetail({ slug }) {
                     <Typography variant="caption" color="text.secondary" component="div">{new URL(a.Link).hostname.replace('www.', '')} · {fmtDate(a.YearMonthDay)}</Typography>
                 </Box>
             ))}
+            {(ev.news || []).length > 0 && (
+                <>
+                    <Typography variant="body2" sx={{ fontWeight: 600, mt: 1.5 }}>In the wider news</Typography>
+                    {ev.news.slice(0, 6).map((a) => (
+                        <Box key={a.Link} sx={{ py: 0.6, borderBottom: '1px solid #eef2f4' }}>
+                            <Link href={a.Link} target="_blank" rel="noopener noreferrer" underline="hover" color="inherit" sx={{ fontSize: 14, fontWeight: 500 }}>{a.Title}</Link>
+                            <Typography variant="caption" color="text.secondary" component="div">{(a.Source || new URL(a.Link).hostname).replace('www.', '')} · {fmtDate(a.YearMonthDay)}</Typography>
+                        </Box>
+                    ))}
+                </>
+            )}
         </Box>
     );
 }
