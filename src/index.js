@@ -4,20 +4,26 @@ import { QueryClient, QueryClientProvider } from "react-query";
 // import { ReactQueryDevtools } from "react-query/devtools";
 import './index.css';
 import App from './App';
+import { pageKey, preload } from './pages';
+import { infoPageFor } from './infoPages';
+import { weekPageFor } from './weeks';
 import reportWebVitals from './reportWebVitals';
 
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 const queryClient = new QueryClient();
 
-root.render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-      {/* <ReactQueryDevtools /> */}
-    </QueryClientProvider>
-  </React.StrictMode >
-);
+// load this page's code first, so the prerendered HTML stays up until the page can render in full
+const path = window.location.pathname;
+preload(pageKey(path, !!(infoPageFor(path) || weekPageFor(path)))).catch(() => {}).finally(() => {
+  root.render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>
+    </React.StrictMode>
+  );
+});
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

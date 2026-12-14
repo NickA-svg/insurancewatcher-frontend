@@ -1,3 +1,4 @@
+import LossMap from '../components/LossMap';
 import React from 'react';
 import { Alert, Box, Card, Chip, CircularProgress, Collapse, InputAdornment, Link, Stack, TextField, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
@@ -83,6 +84,7 @@ export default function LargeLossMonitor() {
         return h || '';
     });
     const [q, setQ] = React.useState('');
+    const [place, setPlace] = React.useState('');
     const [showAll, setShowAll] = React.useState(false);
 
     React.useEffect(() => {
@@ -97,7 +99,8 @@ export default function LargeLossMonitor() {
     const list = d.events.filter((e) => (!line || e.line === line)
         && (!needle || e.title.toLowerCase().includes(needle) || (e.region || '').toLowerCase().includes(needle)
             || e.headlines.some((h) => h.title.toLowerCase().includes(needle))));
-    const shown = showAll ? list : list.slice(0, 25);
+    const inPlace = place ? list.filter((e) => e.region === place) : list;
+    const shown = showAll ? inPlace : inPlace.slice(0, 25);
     const counts = Object.fromEntries(d.tiles.lines_30d.map((x) => [x.line, x.n]));
     const lead = d.tiles.lines_30d[0];
 
@@ -150,10 +153,12 @@ export default function LargeLossMonitor() {
                         <Typography variant="body2"><Link {...linkProps('/energy-monitor/')}>The energy insurance market: offshore safety trends, values and prices →</Link></Typography>
                     )}
                 </Stack>
-                {list.length === 0 && <Typography variant="body2" color="text.secondary">No losses match.</Typography>}
+                <LossMap events={list} colors={LINE_COLOR} labels={Object.fromEntries(d.lines.map((l) => [l.line, l.label]))}
+                    selected={place} onSelect={(r) => { setPlace(r); setShowAll(false); }} />
+                {inPlace.length === 0 && <Typography variant="body2" color="text.secondary">No losses match.</Typography>}
                 {shown.map((e) => <EventRow key={e.id} e={e} />)}
-                {list.length > shown.length && (
-                    <Chip sx={{ mt: 1.5 }} label={`Show all ${list.length}`} onClick={() => setShowAll(true)} />
+                {inPlace.length > shown.length && (
+                    <Chip sx={{ mt: 1.5 }} label={`Show all ${inPlace.length}`} onClick={() => setShowAll(true)} />
                 )}
             </Section>
 
