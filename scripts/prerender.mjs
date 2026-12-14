@@ -255,7 +255,7 @@ async function main() {
                 const related = significant.filter((x) => x.slug !== d.slug && x.hazard === d.hazard && !thin(x)).slice(0, 8);
                 const relHtml = related.length ? `<h2>Other ${kind} events</h2><ul>${related.map((x) => `<li><a href="/cat-monitor/${x.slug}/">${esc(x.label)}</a> <small>${fmtDate(x.start_date)}${x.countries ? ' · ' + esc(x.countries) : ''}</small></li>`).join('')}</ul>` : '';
                 page({ urlPath: `/cat-monitor/${d.slug}/`, title: `${tl}: insured loss estimates & market news · InsuranceWatcher`, description: desc, noindex: thin(e),
-                    body: `<p><a href="/cat-monitor/">← Cat Monitor</a></p><h1>${esc(tl)}</h1><p>${esc(intro)}</p>${table}<h2>Market headlines (${d.article_count})</h2>${articleList((d.articles || []).slice(0, 50))}${relHtml}`,
+                    body: `<p><a href="/cat-monitor/">← Cat Monitor</a></p><h1>${esc(tl)}</h1><p>${esc(intro)}</p>${table}${(d.articles || []).length ? `<h2>Market headlines (${d.article_count})</h2>${articleList((d.articles || []).slice(0, 50))}` : ''}${(d.news || []).length ? `<h2>In the wider news</h2>${articleList(d.news.slice(0, 20))}` : ''}${relHtml}`,
                     // A catastrophe is not a schema.org Event (Google reads those as ticketed events and asks for
                     // offers, performer and organizer), so describe the page itself and what it is about.
                     jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${tl}: insured loss estimates & market news`,

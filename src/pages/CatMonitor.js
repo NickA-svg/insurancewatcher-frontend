@@ -125,6 +125,18 @@ function EventDetail({ slug, preloaded, full = false }) {
                     ))}
                 </Box>
             )}
+            {ev.news && ev.news.length > 0 && (
+                <Box sx={{ mt: 2 }}>
+                    <Typography component={full ? 'h2' : 'p'} variant="body2" sx={{ fontWeight: 600, mb: 0.5, fontSize: full ? '1.05rem' : undefined }}>In the wider news</Typography>
+                    <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 0.5 }}>General news reports of the event, before or alongside insurance-market coverage.</Typography>
+                    {ev.news.slice(0, full ? 20 : 5).map((a) => (
+                        <Box key={a.Link} sx={{ py: 0.75, borderBottom: '1px solid #eef2f4' }}>
+                            <Link href={a.Link} target="_blank" rel="noopener noreferrer" underline="hover" color="inherit" sx={{ fontWeight: 500 }}>{a.Title}</Link>
+                            <Typography variant="caption" color="text.secondary" component="div">{(a.Source || new URL(a.Link).hostname).replace('www.', '')} · {fmtDate(a.YearMonthDay)}</Typography>
+                        </Box>
+                    ))}
+                </Box>
+            )}
             {ev.source_url && <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>Hazard data: <Link href={ev.source_url} target="_blank" rel="noopener noreferrer">{ev.source_url.includes('usgs') ? 'USGS' : 'GDACS'}</Link></Typography>}
         </Box>
     );
