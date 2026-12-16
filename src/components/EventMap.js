@@ -1,4 +1,5 @@
 import React from 'react';
+import { freshImport } from '../freshImport';
 import { Box, Chip, IconButton, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
@@ -96,7 +97,7 @@ export default function EventMap({ events, onSelect, selected, height, stateFilt
     const zoomed = scale > 1.05;
 
     React.useEffect(() => {
-        if (usMode && !states) import('./usStates').then((m) => setStates(m.US_STATES.map((s) => ({ ...s, d: ringsPath(s.rings) }))));
+        if (usMode && !states) freshImport(() => import('./usStates')).then((m) => setStates(m.US_STATES.map((s) => ({ ...s, d: ringsPath(s.rings) }))));
     }, [usMode, states]);
 
     const pts = React.useMemo(() => {

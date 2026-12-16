@@ -3,6 +3,7 @@
 // prerendered page stays on screen until React takes over (no blank flash).
 import React, { Suspense } from 'react';
 import Box from '@mui/material/Box';
+import { freshImport } from './freshImport';
 
 const LOADERS = {
     news: () => import('./pages/News'),
@@ -30,13 +31,13 @@ export function pageKey(path, isInfo) {
 }
 
 export function preload(key) {
-    return LOADERS[key]().then((m) => { loaded[key] = m.default; });
+    return freshImport(LOADERS[key]).then((m) => { loaded[key] = m.default; });
 }
 
 export function Page({ k, ...props }) {
     const Loaded = loaded[k];
     if (Loaded) return <Loaded {...props} />;
-    if (!lazy[k]) lazy[k] = React.lazy(() => LOADERS[k]().then((m) => { loaded[k] = m.default; return m; }));
+    if (!lazy[k]) lazy[k] = React.lazy(() => freshImport(LOADERS[k]).then((m) => { loaded[k] = m.default; return m; }));
     const Lazy = lazy[k];
     return (
         <Suspense fallback={<Box sx={{ minHeight: '70vh' }} />}>

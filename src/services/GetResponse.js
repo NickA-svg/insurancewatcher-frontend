@@ -1,9 +1,10 @@
 import React, { Suspense, useState, useEffect } from 'react';
 import { Box, Card, CircularProgress, Typography } from '@mui/material';
+import { freshImport } from '../freshImport';
 
 // The chart library is ~250 KB: load it after the page, so headlines don't wait for it. The placeholder matches the
 // panel's own loading state, so nothing jumps when it arrives.
-const SentimentChart = React.lazy(() => import('../components/ChartComponent'));
+const SentimentChart = React.lazy(() => freshImport(() => import('../components/ChartComponent')));
 
 function ChartPlaceholder({ tag }) {
     return (
