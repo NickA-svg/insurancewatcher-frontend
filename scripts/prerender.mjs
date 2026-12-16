@@ -20,6 +20,8 @@ const { INFO_PAGES } = await import('data:text/javascript,' + encodeURIComponent
     fs.readFileSync(new URL('../src/infoPages.js', import.meta.url), 'utf8')));
 const { WEEKS, WEEK_INDEX } = await import('data:text/javascript,' + encodeURIComponent(
     fs.readFileSync(new URL('../src/weeks.js', import.meta.url), 'utf8')));
+const { HOME_INTRO, LINE_INTROS } = await import('data:text/javascript,' + encodeURIComponent(
+    fs.readFileSync(new URL('../src/lineIntros.js', import.meta.url), 'utf8')));
 const TAGS = ['Property', 'Casualty', 'Financial Lines', 'Cyber', 'Marine', 'Hull & War', 'Energy', 'Aviation',
     'Terrorism & PV', 'Political Risk & Credit', 'Motor', 'Reinsurance', 'Climate', 'Legislation', 'M&A', 'People'];
 const slug = (t) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -162,15 +164,18 @@ async function main() {
 
     // Home page: latest headlines into the main index.html
     try {
-        const latest = (await Promise.all([0, 1, 2].map((p) => getJSON(`articles/${p}/All/All`)))).flat();
+        const latest = await getJSON(`articles/0/All/All`);
         let glance = '';
         try {
             const g = await getJSON('glance');
             glance = g.items.length ? `<h2>At a glance</h2><ul>${g.items.map((x) => `<li><a href="${x.href}"><b>${esc(x.value)}</b> ${esc(x.label)}</a>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</li>`).join('')}</ul>` : '';
         } catch (e) { glance = ''; }
+        const wk = WEEKS[0];
+        const homeIntro = `<p>${esc(HOME_INTRO.lead)}</p><h2>What we track</h2><ul>${HOME_INTRO.trackers.map(([n, h, w]) => `<li><a href="${h}"><b>${esc(n)}</b></a>: ${esc(w)}</li>`).join('')}</ul>`
+            + (wk ? `<h2>This week's review</h2><p>${esc(HOME_INTRO.weekly)} <a href="${wk.path}"><b>${esc(wk.h1)}</b></a>: ${esc(wk.description)}</p>` : '');
         page({ urlPath: '/', title: 'InsuranceWatcher · Re/insurance market news, cat losses & cyber intelligence',
             description: 'Free re/insurance and London market intelligence: the latest news by line of business, a market-cycle tracker, catastrophe loss estimates, cyber exposure and market performance.',
-            body: `<h1>Latest re/insurance news</h1><p>Headlines from leading market publications, with the market cycle and the events behind it.</p>${navHtml}${glance}${articleList(latest)}`,
+            body: `<h1>Latest re/insurance news</h1>${homeIntro}${navHtml}${glance}<h2>Latest headlines</h2><p>From leading market publications; each links to the original article.</p>${articleList(latest)}`,
             jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'InsuranceWatcher', url: SITE },
                 { '@context': 'https://schema.org', '@type': 'Organization', name: 'InsuranceWatcher', url: SITE, logo: `${SITE}/logo512.png` }] });
     } catch (e) { console.warn('prerender home:', e.message); }
@@ -178,7 +183,7 @@ async function main() {
     // One page per line of business
     for (const t of TAGS) {
         try {
-            const rows = (await Promise.all([0, 1, 2].map((p) => getJSON(`articles/${p}/${encodeURIComponent(t)}/All`)))).flat();
+            const rows = await getJSON(`articles/0/${encodeURIComponent(t)}/All`);
             let cycle = '';
             try {
                 const m = await getJSON(`market/${encodeURIComponent(t)}/All`);
@@ -200,7 +205,7 @@ async function main() {
                 }
             } catch { /* brief optional */ }
             page({ urlPath: `/news/${slug(t)}/`, title: newsTitle(t, week), description: newsDescription(t, week),
-                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(t)} headlines, the themes rising this week, rate momentum and the events moving the market.</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
+                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(LINE_INTROS[t] || `${t} headlines, the themes rising this week, rate momentum and the events moving the market.`)}</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
                 jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: newsLabel(t), url: `${SITE}/news/${slug(t)}/` } });
             urls.push({ loc: `/news/${slug(t)}/`, priority: '0.8', changefreq: 'hourly' });
         } catch (e) { console.warn(`prerender ${t}:`, e.message); }
@@ -219,7 +224,8 @@ async function main() {
         // make thin, near-identical pages that Google folds into one another ("Duplicate, Google chose different
         // canonical"), so those stay reachable but out of the index and the sitemap.
         const significant = events;
-        const thin = (e) => e.article_count < 3 && !(e.est_count > 0);
+        // (5 headlines: pages with fewer are mostly the generated summary, which reads as thin, auto-made content)
+        const thin = (e) => e.article_count < 5 && !(e.est_count > 0);
         const HAZ_NAME = { TC: 'tropical cyclone', EQ: 'earthquake', FL: 'flood', WF: 'wildfire', WS: 'windstorm', VO: 'volcanic eruption', DR: 'drought' };
         // Distinct page titles: 'Japan earthquake' has happened more than once, so a label without a year gets the month
         // and year, and the full date where that still isn't unique (search engines treat same-titled pages as duplicates)
@@ -350,7 +356,7 @@ async function main() {
         const coRows = (perf.companies || []).map((c) => `<tr><td>${esc(c.company)}${c.segment ? ' (' + esc(c.segment) + ')' : ''}</td><td>${esc(c.latest.label)}</td><td>${c.latest.value}%</td><td><a href="${esc(c.latest.link)}" rel="noopener">${esc(host(c.latest.link))}</a></td></tr>`).join('');
         page({ urlPath: '/market-performance/', title: "Insurance market performance: Lloyd's and re/insurer combined ratios · InsuranceWatcher",
             description: "Lloyd's market results and reported combined ratios, loss ratios and premiums for listed insurers and reinsurers, each linked to its source.",
-            body: `<h1>Market performance</h1><p>Lloyd's market results and the combined ratios re/insurers report.</p><h2>Lloyd's market</h2><table><tr><th>Year</th><th>Combined ratio</th><th>Gross written premium</th></tr>${llRows}</table>${coRows ? `<h2>Reported combined ratios</h2><table><tr><th>Company</th><th>Period</th><th>Combined ratio</th><th>Source</th></tr>${coRows}</table>` : ''}`,
+            body: `<h1>Market performance</h1><p>Lloyd's market results and the combined ratios re/insurers report.</p><h2>How to read it</h2><p>The combined ratio is claims plus expenses as a share of earned premium. Below 100% means underwriting made a profit before investment income; above 100%, a loss. It moves with catastrophe years, reserve releases or strengthening, and how far rates have risen or fallen. Each figure below links to the results release or report it comes from, so you can check the period and basis used.</p><h2>Lloyd's market</h2><table><tr><th>Year</th><th>Combined ratio</th><th>Gross written premium</th></tr>${llRows}</table>${coRows ? `<h2>Reported combined ratios</h2><table><tr><th>Company</th><th>Period</th><th>Combined ratio</th><th>Source</th></tr>${coRows}</table>` : ''}`,
             jsonld: dataset({ name: "Lloyd's and re/insurer combined ratios", url: `${SITE}/market-performance/`,
                 description: 'Combined ratios and premiums reported by Lloyd\'s and listed re/insurers, linked to source.' }) });
         urls.push({ loc: '/market-performance/', priority: '0.9', changefreq: 'daily' });
@@ -418,12 +424,14 @@ async function main() {
                     more += c.cyber.length ? `<h2>Cyber events</h2><ul>${c.cyber.map((e) => `<li><a href="/cyber-monitor/">${esc(e.label)}</a><small>${esc(e.kind)} · from ${fmtDate(e.start_date)}</small></li>`).join('')}</ul>` : '';
                     more += c.cases.length ? `<h2>Securities lawsuits</h2><ul>${c.cases.map((k) => `<li>${esc(k.company)} (${esc(k.ticker)}): ${k.kind === 'sca' ? 'securities class action filed' : 'shareholder derivative suit'}, first reported ${fmtDate(k.first_seen)}${k.latest_link ? ` · <a href="${esc(k.latest_link)}" rel="noopener">${esc(host(k.latest_link))}</a>` : ''}</li>`).join('')}</ul><p><small>Allegations made in filed lawsuits, not findings.</small></p>` : '';
                 }
-                page({ urlPath: `/insurance-m-and-a/${b.slug}/`, title, description,
+                // buyers with only a few deals make short, list-like pages: reachable from the tracker, kept out of the index
+                const fewDeals = a.total < 5;
+                page({ urlPath: `/insurance-m-and-a/${b.slug}/`, title, description, noindex: fewDeals,
                     body: `<p><a href="/insurance-m-and-a/">← Insurance M&amp;A tracker</a></p><h1>${esc(a.acquirer)} acquisitions and news</h1><p>${a.total} insurance deals by ${esc(a.acquirer)} tracked since ${fmtDate(a.first)}, ${a.last12} in the last 12 months; the latest, ${esc(a.deals[0].target)}, was reported on ${fmtDate(a.latest)}. Mostly: ${segs}.</p><h2>Deals by year</h2><table><tr><th>Year</th><th>Deals</th></tr>${yrs}</table><h2>Deals</h2><ul>${a.deals.map((d) => dealLi(d, false)).join('')}</ul>${more}<p><small>Built from the headlines InsuranceWatcher collects; counts reflect the sources read, which have grown over time.</small></p>`,
                     jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${a.acquirer} acquisitions and news`, url: `${SITE}/insurance-m-and-a/${b.slug}/`,
                         description, dateModified: today, about: { '@type': 'Organization', name: a.acquirer },
                         isPartOf: { '@type': 'CollectionPage', name: 'Insurance M&A tracker', url: `${SITE}/insurance-m-and-a/` } } });
-                urls.push({ loc: `/insurance-m-and-a/${b.slug}/`, priority: '0.6', changefreq: 'weekly' });
+                if (!fewDeals) urls.push({ loc: `/insurance-m-and-a/${b.slug}/`, priority: '0.6', changefreq: 'weekly' });
             } catch (e) { console.warn(`prerender buyer ${b.slug}:`, e.message); }
         }
     } catch (e) { console.warn('prerender deals:', e.message); }

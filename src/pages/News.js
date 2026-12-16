@@ -1,3 +1,5 @@
+import { HOME_INTRO, LINE_INTROS } from '../lineIntros';
+import { WEEKS } from '../weeks';
 import React from 'react';
 import { Alert, Box, Button, Card, CircularProgress, Link, Stack, Typography, useMediaQuery } from '@mui/material';
 import InfiniteScroll from "react-infinite-scroller";
@@ -107,6 +109,31 @@ function LatestDeals() {
     );
 }
 
+// Original writing first: what the site is, what each tracker does and the latest weekly review, before the
+// headlines (which link to other publishers).
+function HomeIntro() {
+    const week = WEEKS[0];
+    return (
+        <Box sx={{ mt: 0.75, maxWidth: 920 }}>
+            <Typography color="text.secondary" sx={{ lineHeight: 1.6 }}>{HOME_INTRO.lead}</Typography>
+            <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 1.25, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, columnGap: 3, rowGap: 0.75 }}>
+                {HOME_INTRO.trackers.map(([name, href, what]) => (
+                    <Typography component="li" variant="body2" key={href} sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
+                        <Link {...linkProps(href)} underline="hover" sx={{ fontWeight: 600 }}>{name}</Link>: {what}
+                    </Typography>
+                ))}
+            </Box>
+            {week && (
+                <Typography variant="body2" sx={{ mt: 1.25, color: 'text.secondary', lineHeight: 1.5 }}>
+                    {HOME_INTRO.weekly}{' '}
+                    <Link {...linkProps(week.path)} underline="hover" sx={{ fontWeight: 600 }}>{week.h1.replace('The insurance week: ', 'Latest: ')}</Link>
+                    {' '}· {week.description}
+                </Typography>
+            )}
+        </Box>
+    );
+}
+
 export default function Home({ tag = "All" }) {
     const [searchQuery, setSearchQueryRaw] = React.useState("All");
     // a market event picked on the chart: its coverage comes from the event's own search phrases and dates
@@ -171,9 +198,13 @@ export default function Home({ tag = "All" }) {
                 <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>
                     {tag === "All" ? "Latest re/insurance news" : newsLabel(tag)}
                 </Typography>
-                <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    {tag === "All" ? "Headlines from leading market publications, with the market cycle and the events behind it." : `${tag} headlines, rate momentum and the events moving the market.`}
-                </Typography>
+                {tag === "All" ? (
+                    <HomeIntro />
+                ) : (
+                    <Typography color="text.secondary" sx={{ mt: 0.75, maxWidth: 820, lineHeight: 1.6 }}>
+                        {LINE_INTROS[tag] || `${tag} headlines, rate momentum and the events moving the market.`}
+                    </Typography>
+                )}
             </Box>
 
             {tag === "All" && !searching && !event && <AtAGlance />}
