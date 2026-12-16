@@ -1,5 +1,5 @@
 import { HOME_INTRO, LINE_INTROS } from '../lineIntros';
-import { WEEKS } from '../weeks';
+import { WeekCard, TrackersCard } from '../components/FeedCards';
 import React from 'react';
 import { Alert, Box, Button, Card, CircularProgress, Link, Stack, Typography, useMediaQuery } from '@mui/material';
 import InfiniteScroll from "react-infinite-scroller";
@@ -109,27 +109,17 @@ function LatestDeals() {
     );
 }
 
-// Original writing first: what the site is, what each tracker does and the latest weekly review, before the
-// headlines (which link to other publishers).
-function HomeIntro() {
-    const week = WEEKS[0];
+// The line intro: two lines, then "More" opens the rest, so the headlines stay near the top.
+function LineIntro({ text }) {
+    const [open, setOpen] = React.useState(false);
     return (
-        <Box sx={{ mt: 0.75, maxWidth: 920 }}>
-            <Typography color="text.secondary" sx={{ lineHeight: 1.6 }}>{HOME_INTRO.lead}</Typography>
-            <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 1.25, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, columnGap: 3, rowGap: 0.75 }}>
-                {HOME_INTRO.trackers.map(([name, href, what]) => (
-                    <Typography component="li" variant="body2" key={href} sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
-                        <Link {...linkProps(href)} underline="hover" sx={{ fontWeight: 600 }}>{name}</Link>: {what}
-                    </Typography>
-                ))}
-            </Box>
-            {week && (
-                <Typography variant="body2" sx={{ mt: 1.25, color: 'text.secondary', lineHeight: 1.5 }}>
-                    {HOME_INTRO.weekly}{' '}
-                    <Link {...linkProps(week.path)} underline="hover" sx={{ fontWeight: 600 }}>{week.h1.replace('The insurance week: ', 'Latest: ')}</Link>
-                    {' '}· {week.description}
-                </Typography>
-            )}
+        <Box sx={{ mt: 0.75, maxWidth: 820 }}>
+            <Typography color="text.secondary" sx={{ lineHeight: 1.6, ...(open ? {} : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
+                {text}
+            </Typography>
+            <Button size="small" onClick={() => setOpen(!open)} aria-expanded={open} sx={{ p: 0, minWidth: 0, mt: 0.25, textTransform: 'none' }}>
+                {open ? 'Less' : 'More about this line'}
+            </Button>
         </Box>
     );
 }
@@ -180,6 +170,9 @@ export default function Home({ tag = "All" }) {
     // opens on the news its title promises; on larger screens it leads as before
     const isPhone = useMediaQuery('(max-width:599px)');
     const HEADLINES_FIRST = 5;
+    // the site's own writing sits in the homepage feed, after a few headlines (see FeedCards)
+    const WEEK_AT = 3, TRACKERS_AT = 8;
+    const feedCards = tag === "All" && !searching && !event;
 
     const context = (
         <>
@@ -199,11 +192,11 @@ export default function Home({ tag = "All" }) {
                     {tag === "All" ? "Latest re/insurance news" : newsLabel(tag)}
                 </Typography>
                 {tag === "All" ? (
-                    <HomeIntro />
+                    <Typography color="text.secondary" sx={{ mt: 0.5 }}>{HOME_INTRO.tagline}</Typography>
+                ) : LINE_INTROS[tag] ? (
+                    <LineIntro key={tag} text={LINE_INTROS[tag]} />
                 ) : (
-                    <Typography color="text.secondary" sx={{ mt: 0.75, maxWidth: 820, lineHeight: 1.6 }}>
-                        {LINE_INTROS[tag] || `${tag} headlines, rate momentum and the events moving the market.`}
-                    </Typography>
+                    <Typography color="text.secondary" sx={{ mt: 0.5 }}>{`${tag} headlines, rate momentum and the events moving the market.`}</Typography>
                 )}
             </Box>
 
@@ -250,6 +243,8 @@ export default function Home({ tag = "All" }) {
                     {articles.map((card, i) => (
                         <React.Fragment key={card.Link}>
                             {isPhone && i === HEADLINES_FIRST && <Box sx={{ my: 2 }}>{context}</Box>}
+                            {feedCards && i === WEEK_AT && <WeekCard />}
+                            {feedCards && i === TRACKERS_AT && <TrackersCard />}
                             <NewsCard title={card.Title} date={card.YearMonthDay} summary={card.Summary}
                                 url={card.Link} tags={card.Tags} searchTag={tag} />
                         </React.Fragment>

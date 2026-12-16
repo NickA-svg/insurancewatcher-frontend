@@ -3,18 +3,18 @@
 // marks a link, as in infoPages.js.
 
 export const HOME_INTRO = {
-    lead: 'InsuranceWatcher is a free, independent guide to the re/insurance market. It reads the trade press and public '
-        + 'data every hour and turns them into trackers you can use: what is happening, which losses matter, and how the '
-        + 'market is moving.',
+    tagline: 'Free, independent re/insurance news, with trackers for cat, large loss, cyber, deals and results.',
+    about: 'InsuranceWatcher reads the trade press and public data every hour and turns them into trackers you can use: '
+        + 'what is happening, which losses matter, and how the market is moving.',
     trackers: [
-        ['Cat Monitor', '/cat-monitor/', 'every significant natural catastrophe, with how industry insured loss estimates developed and the market reaction.'],
-        ['Large Loss Monitor', '/large-loss-monitor/', 'fires, explosions, ship casualties, crashes, verdicts and insolvencies outside nat cat, with the covers each typically tests.'],
-        ['Cyber Monitor', '/cyber-monitor/', 'named cyber attacks, breaches and outages, the vulnerabilities being exploited and the direction of cyber pricing.'],
-        ['Contingency Monitor', '/contingency-monitor/', 'live events called off, postponed or moved, and why.'],
-        ['Market performance', '/market-performance/', 'combined ratios, premium growth and results across the market.'],
-        ['M&A and class action trackers', '/insurance-m-and-a/', 'who is buying brokers, MGAs and insurers, and the securities suits that can reach D&O policies.'],
+        ['cat', 'Cat Monitor', '/cat-monitor/', 'Every significant natural catastrophe, with how industry insured loss estimates developed and the market reaction.'],
+        ['largeloss', 'Large Loss Monitor', '/large-loss-monitor/', 'Fires, explosions, ship casualties, crashes, verdicts and insolvencies outside nat cat, with the covers each typically tests.'],
+        ['cyber', 'Cyber Monitor', '/cyber-monitor/', 'Named cyber attacks, breaches and outages, the vulnerabilities being exploited and the direction of cyber pricing.'],
+        ['contingency', 'Contingency Monitor', '/contingency-monitor/', 'Live events called off, postponed or moved, and why.'],
+        ['performance', 'Market performance', '/market-performance/', 'Combined ratios, premium growth and results across the market.'],
+        ['deals', 'M&A and class action trackers', '/insurance-m-and-a/', 'Who is buying brokers, MGAs and insurers, and the securities suits that can reach D&O policies.'],
     ],
-    weekly: 'Each Friday we write up the week in a short review, linking every figure to its source.',
+    weekly: 'Every Friday we write up the week in a short review, with each figure linked to its source.',
 };
 
 export const LINE_INTROS = {

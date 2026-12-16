@@ -171,11 +171,13 @@ async function main() {
             glance = g.items.length ? `<h2>At a glance</h2><ul>${g.items.map((x) => `<li><a href="${x.href}"><b>${esc(x.value)}</b> ${esc(x.label)}</a>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</li>`).join('')}</ul>` : '';
         } catch (e) { glance = ''; }
         const wk = WEEKS[0];
-        const homeIntro = `<p>${esc(HOME_INTRO.lead)}</p><h2>What we track</h2><ul>${HOME_INTRO.trackers.map(([n, h, w]) => `<li><a href="${h}"><b>${esc(n)}</b></a>: ${esc(w)}</li>`).join('')}</ul>`
-            + (wk ? `<h2>This week's review</h2><p>${esc(HOME_INTRO.weekly)} <a href="${wk.path}"><b>${esc(wk.h1)}</b></a>: ${esc(wk.description)}</p>` : '');
+        const weekCard = wk ? `<section><h2><a href="${wk.path}">Week in review, ${esc(wk.range)}</a></h2><p>${esc(wk.description)}</p><p><a href="${wk.path}">Read the week</a></p></section>` : '';
+        const trackersCard = `<section><h2>What InsuranceWatcher tracks</h2><p>${esc(HOME_INTRO.about)}</p><ul>${HOME_INTRO.trackers.map(([, n, h, w]) => `<li><a href="${h}"><b>${esc(n)}</b></a>: ${esc(w)}</li>`).join('')}</ul><p>${esc(HOME_INTRO.weekly)} <a href="/week/">All weeks</a></p></section>`;
+        // same order as the page readers see: headlines first, the site's own writing in the feed (FeedCards.js)
+        const feed = `<ul>${latest.map((a, k) => (k === 3 ? `</ul>${weekCard}<ul>` : k === 8 ? `</ul>${trackersCard}<ul>` : '') + `<li><a href="${esc(a.Link)}" rel="noopener">${esc(a.Title)}</a> <small>${esc(host(a.Link))} · ${fmtDate(a.YearMonthDay)}</small></li>`).join('')}</ul>${latest.length <= 8 ? trackersCard : ''}`;
         page({ urlPath: '/', title: 'InsuranceWatcher · Re/insurance market news, cat losses & cyber intelligence',
             description: 'Free re/insurance and London market intelligence: the latest news by line of business, a market-cycle tracker, catastrophe loss estimates, cyber exposure and market performance.',
-            body: `<h1>Latest re/insurance news</h1>${homeIntro}${navHtml}${glance}<h2>Latest headlines</h2><p>From leading market publications; each links to the original article.</p>${articleList(latest)}`,
+            body: `<h1>Latest re/insurance news</h1><p>${esc(HOME_INTRO.tagline)}</p>${glance}${navHtml}${feed}`,
             jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'InsuranceWatcher', url: SITE },
                 { '@context': 'https://schema.org', '@type': 'Organization', name: 'InsuranceWatcher', url: SITE, logo: `${SITE}/logo512.png` }] });
     } catch (e) { console.warn('prerender home:', e.message); }
