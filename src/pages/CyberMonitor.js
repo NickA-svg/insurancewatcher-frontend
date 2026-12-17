@@ -4,7 +4,8 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { BarChart } from '@mui/x-charts/BarChart';
 import EstimateChart from '../components/EstimateChart';
-import { ThisWeek, UpdatedNote, slugId } from '../components/MonitorBits';
+import { UpdatedNote, slugId } from '../components/MonitorBits';
+import { Findings, IncidentCards, KpiRow, KpiTile, SinceLastVisit, SystemicGrid, isNewSince, usePreviousVisit } from '../components/CyberTop';
 import { setPageMeta } from '../router';
 import "../assets/app.css"
 
@@ -16,16 +17,6 @@ const monthLabel = (m) => { const [y, mo] = m.split('-').map(Number); return new
 const curSym = (c) => ({ USD: '$', EUR: '€', GBP: '£' }[c] || (c ? c + ' ' : '$'));
 const bn = (v) => (v >= 1e9 ? `${(v / 1e9).toFixed(v >= 10e9 ? 0 : 1)}bn` : `${Math.round(v / 1e6)}m`);
 const range = (lo, hi, c) => (lo == null ? null : lo === hi ? `${curSym(c)}${bn(lo)}` : `${curSym(c)}${bn(lo)}–${bn(hi)}`);
-
-function Tile({ value, label, sub, color }) {
-    return (
-        <Card sx={{ p: 2, flex: '1 1 170px', minWidth: 0 }}>
-            <Typography sx={{ fontSize: '1.8rem', fontWeight: 700, lineHeight: 1.1, color }}>{value}</Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>{label}</Typography>
-            {sub && <Typography variant="caption" color="text.secondary" component="div">{sub}</Typography>}
-        </Card>
-    );
-}
 
 function Section({ title, help, children, sx, id }) {
     return (
@@ -64,32 +55,6 @@ function Legend({ items }) {
                 </Stack>
             ))}
         </Stack>
-    );
-}
-
-function SystemicCard({ s }) {
-    return (
-        <Box sx={{ border: '1px solid #e6ecf0', borderRadius: 2, p: 1.5, bgcolor: '#fff', display: 'flex', flexDirection: 'column' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>{s.label}</Typography>
-                <Typography sx={{ fontWeight: 700, fontSize: '1.3rem' }}>{s.n90}</Typography>
-            </Stack>
-            <Typography variant="caption" color="text.secondary">
-                added in 90 days · {s.n365} in 12 months{s.ransom365 ? ` · ${s.ransom365} used by ransomware` : ''}
-            </Typography>
-            <Typography variant="caption" sx={{ mt: 0.75, lineHeight: 1.35 }} component="div">{s.note}</Typography>
-            <Box sx={{ mt: 1 }}>
-                {s.latest.slice(0, 3).map((v) => (
-                    <Typography key={v.cve} variant="caption" component="div" sx={{ lineHeight: 1.5 }}>
-                        <Link href={`https://nvd.nist.gov/vuln/detail/${v.cve}`} target="_blank" rel="noopener noreferrer" underline="hover" color="inherit">
-                            {v.product.toLowerCase().startsWith(v.vendor.toLowerCase()) ? v.product : `${v.vendor} ${v.product}`}
-                        </Link>
-                        <Typography component="span" variant="caption" color="text.secondary"> · {fmtDate(v.date)}</Typography>
-                        {v.ransomware && <Typography component="span" variant="caption" sx={{ color: C.ransom, fontWeight: 600 }}> · ransomware</Typography>}
-                    </Typography>
-                ))}
-            </Box>
-        </Box>
     );
 }
 
@@ -138,14 +103,14 @@ function EventDetail({ slug }) {
     );
 }
 
-function EventRow({ e, open, onToggle }) {
+function EventRow({ e, open, onToggle, isNew }) {
     const est = range(e.est_low, e.est_high, e.est_currency);
     return (
-        <Box sx={{ borderBottom: '1px solid #eef2f4', py: 1.1 }}>
+        <Box id={`ev-${e.slug}`} sx={{ borderBottom: '1px solid #eef2f4', py: 1.1, scrollMarginTop: 80 }}>
             <Stack direction="row" alignItems="center" spacing={1.5} onClick={onToggle} sx={{ cursor: 'pointer' }}>
                 <Box sx={{ width: 4, alignSelf: 'stretch', borderRadius: 1, bgcolor: KIND_COLOR[e.kind] || '#64748b' }} />
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 600 }}>{e.label}{e.developing && <Box component="span" sx={{ ml: 1, px: 0.75, py: 0.1, fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#8a4b0f', bgcolor: '#fdf0e1', borderRadius: 1, verticalAlign: 'middle' }}>Developing</Box>}</Typography>
+                    <Typography sx={{ fontWeight: 600 }}>{e.label}{isNew && <Box component="span" sx={{ ml: 1, px: 0.75, py: 0.1, fontSize: 11, fontWeight: 700, color: '#fff', bgcolor: '#d9822b', borderRadius: 1, verticalAlign: 'middle' }}>NEW</Box>}{e.developing && <Box component="span" sx={{ ml: 1, px: 0.75, py: 0.1, fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#8a4b0f', bgcolor: '#fdf0e1', borderRadius: 1, verticalAlign: 'middle' }}>Developing</Box>}</Typography>
                     <Typography variant="caption" color="text.secondary">
                         {e.kind} · {fmtDate(e.start_date)} · {e.article_count} headline{e.article_count === 1 ? '' : 's'}
                     </Typography>
@@ -164,6 +129,14 @@ export default function CyberMonitor() {
     const [error, setError] = React.useState(false);
     const [open, setOpen] = React.useState(null);
     const [allEvents, setAllEvents] = React.useState(false);
+    const prev = usePreviousVisit();
+    // open an event in the list below and bring it into view (from the cards or the "since your last visit" strip)
+    const openEvent = (slug) => {
+        const i = (d && d.events ? d.events : []).findIndex((e) => e.slug === slug);
+        if (i >= 8) setAllEvents(true);
+        setOpen(slug);
+        setTimeout(() => { const el = document.getElementById(`ev-${slug}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    };
 
     React.useEffect(() => {
         setPageMeta('Cyber Monitor: exploited vulnerabilities, cyber incidents & loss events for insurers · InsuranceWatcher',
@@ -187,35 +160,26 @@ export default function CyberMonitor() {
             <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1 }}>
                 <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>Cyber Monitor</Typography>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    Cyber exposure through an insurer's eyes: which flaws attackers are using right now, where one flaw could hit many insureds at once,
-                    which companies are disclosing incidents, and how losses and pricing are moving.
+                    What attackers are exploiting, who has been hit, and where one flaw could reach many insureds at once.
                 </Typography>
                 <UpdatedNote name="cyber" />
             </Box>
 
-            {d.insights.length > 0 && (
-                <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, bgcolor: '#f3f8f8' }}>
-                    <Typography variant="subtitle1" sx={{ mb: 0.5 }}>What the data says</Typography>
-                    {d.insights.map((s) => <Typography key={s} variant="body2" sx={{ py: 0.3 }}>• {s}</Typography>)}
-                </Card>
-            )}
+            <SinceLastVisit prev={prev} events={d.events || []} onOpen={openEvent} />
 
-            <ThisWeek anchor="cyber-loss-events" anchorLabel="All cyber events"
-                items={(d.events || []).map((e) => ({ date: e.start_date, label: e.label, href: "#cyber-loss-events",
-                    chip: e.developing ? 'Developing' : null, meta: [e.kind, e.article_count ? `${e.article_count} report${e.article_count > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ') }))} />
+            <KpiRow>
+                <KpiTile value={t.kev30} label="Newly exploited flaws" sub="last 30 days, change on the previous 30" delta={kevDelta}
+                    spark={d.kev_monthly.slice(-12)} color="#14212b" href="#exploitation-pressure" />
+                <KpiTile value={t.kev_ransom90} label="Used by ransomware" sub="flaws added in the last 90 days" spark={d.kev_ransom_monthly.slice(-12)} color={C.ransom} href="#exploitation-pressure" />
+                <KpiTile value={t.sec365} label="Incidents disclosed to the SEC" sub={`US-listed companies, 12 months · ${t.sec90} in 90 days`} spark={d.sec_monthly.slice(-12)} color={C.sec} href="#incidents-disclosed-to-the-sec" />
+                {t.momentum && t.momentum.signals >= 10 && <KpiTile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Cyber rate momentum" sub={`${t.momentum.quarter} · ${t.momentum.signals} rate headlines`} color={t.momentum.value > 0 ? C.up : C.down} href="#cyber-pricing" />}
+            </KpiRow>
 
-            <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-                <Tile value={t.kev30} label="Newly exploited vulnerabilities" sub={`last 30 days${kevDelta !== null ? ` · ${kevDelta > 0 ? '+' : ''}${kevDelta}% on the previous 30` : ''}`} />
-                <Tile value={t.kev_ransom90} label="Linked to ransomware" sub="added in the last 90 days" color={C.ransom} />
-                <Tile value={t.sec365} label="Material incidents disclosed" sub={`US-listed companies, 12 months · ${t.sec90} in 90 days`} color={C.sec} />
-                {t.momentum && t.momentum.signals >= 10 && <Tile value={`${t.momentum.value > 0 ? '+' : ''}${t.momentum.value}`} label="Cyber rate momentum" sub={`${t.momentum.quarter} · ${t.momentum.signals} rate headlines`} color={t.momentum.value > 0 ? C.up : C.down} />}
-            </Stack>
+            <IncidentCards events={d.events || []} prev={prev} onOpen={openEvent} />
 
-            <Section title="Systemic watch" help="Exploited vulnerabilities grouped by how far one flaw could spread across a portfolio. Counts are vulnerabilities CISA added to its known-exploited list.">
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }, gap: 1.25 }}>
-                    {systemic.map((s) => <SystemicCard key={s.key} s={s} />)}
-                </Box>
-            </Section>
+            <SystemicGrid systemic={systemic} fmtDate={fmtDate} />
+
+            <Findings insights={d.insights} />
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
                 <Section title="Exploitation pressure" help="Vulnerabilities newly confirmed as exploited, per month" sx={{ mb: { xs: 0, md: 2 } }}>
@@ -251,7 +215,7 @@ export default function CyberMonitor() {
 
             <Section title="Cyber loss events" help="Systemic and high-profile cyber events, the coverage they drew and the industry insured-loss estimates published for them. Developing: named in the news in the last 45 days with fewer than three headlines so far.">
                 {d.events.length === 0 ? <Typography variant="body2" color="text.secondary">No events yet.</Typography>
-                    : events.map((e) => <EventRow key={e.slug} e={e} open={open === e.slug} onToggle={() => setOpen(open === e.slug ? null : e.slug)} />)}
+                    : events.map((e) => <EventRow key={e.slug} e={e} isNew={isNewSince(prev, e.start_date)} open={open === e.slug} onToggle={() => setOpen(open === e.slug ? null : e.slug)} />)}
                 {d.events.length > 8 && (
                     <Link component="button" variant="body2" onClick={() => setAllEvents(!allEvents)} sx={{ mt: 1 }}>
                         {allEvents ? 'Show fewer' : `Show all ${d.events.length} events`}
