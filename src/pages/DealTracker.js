@@ -20,6 +20,57 @@ const sym = (c) => ({ USD: '$', EUR: '€', GBP: '£' }[c] || (c ? c + ' ' : '')
 const money = (v, c) => (v == null ? '' : v >= 1e9 ? `${sym(c)}${(v / 1e9).toFixed(1).replace(/\.0$/, '')}bn` : `${sym(c)}${Math.round(v / 1e6)}m`);
 const pFmt = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(p < 0.01 ? 3 : 2)}`);
 const monthYr = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '');
+// Deals in play: talks, approaches and sale processes reported but not agreed (API: dealmonitor/radar.py)
+const PLAY_STYLE = {
+    'In talks': { bgcolor: '#fff4e5', color: '#8a5300' }, 'Approach or bid': { bgcolor: '#f1ecfa', color: '#5b3f99' },
+    'Sale process': { bgcolor: '#e8f1fb', color: '#24548a' }, 'Talks ended': { bgcolor: '#eef2f6', color: '#41525e' },
+    'Deal agreed': { bgcolor: '#e6f4ec', color: '#1d6b40' },
+};
+function InPlay({ items }) {
+    const [all, setAll] = React.useState(false);
+    if (!items || !items.length) return null;
+    const shown = all ? items : items.slice(0, 6);
+    return (
+        <Card id="in-play" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, borderTop: '3px solid #f0a35b' }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
+                <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>Deals in play</Typography>
+                <Typography variant="caption" color="text.secondary">{items.length} compan{items.length === 1 ? 'y' : 'ies'}, last 6 months</Typography>
+            </Stack>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                Talks, approaches and sale processes reported in the press but not agreed. Not confirmed deals: each links to its reports.
+            </Typography>
+            {shown.map((x) => {
+                const a = x.articles[0];
+                return (
+                    <Box key={x.slug} sx={{ py: 1.1, borderTop: '1px solid #eef2f4' }}>
+                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                            <Typography sx={{ fontWeight: 600 }}>{x.company}</Typography>
+                            {x.counterparties.length > 0 && (
+                                <Typography variant="body2" color="text.secondary">
+                                    {x.label === 'Talks ended' ? 'with' : x.label === 'Sale process' ? 'owner' : 'interest from'} {x.counterparties.join(', ')}
+                                </Typography>
+                            )}
+                            {x.agreed
+                                ? <Chip size="small" label={`Agreed: ${x.agreed.acquirer} →`} component="a" clickable href={x.agreed.link} target="_blank" rel="noopener noreferrer" sx={PLAY_STYLE['Deal agreed']} />
+                                : <Chip size="small" label={x.label} sx={PLAY_STYLE[x.label] || {}} />}
+                            {x.only_sourced && <Chip size="small" variant="outlined" label="Sources only" title="Every report cites unnamed sources" sx={{ bgcolor: '#fff' }} />}
+                        </Stack>
+                        <Typography variant="body2" sx={{ mt: 0.25 }}>
+                            <Link href={a.link} target="_blank" rel="noopener noreferrer" underline="hover" color="inherit">{a.title}</Link>
+                            <Typography component="span" variant="caption" color="text.secondary">
+                                {' '}· {host(a.link)} · {fmtDate(a.published)}{x.n_reports > 1 ? ` · ${x.n_reports} reports since ${fmtDate(x.first_seen)}` : ''}
+                            </Typography>
+                        </Typography>
+                    </Box>
+                );
+            })}
+            {items.length > 6 && (
+                <Button size="small" onClick={() => setAll(!all)} sx={{ mt: 0.5, textTransform: 'none' }}>{all ? 'Show fewer' : `Show all ${items.length}`}</Button>
+            )}
+        </Card>
+    );
+}
+
 // Same wording as scripts/prerender.mjs, so the title doesn't change once the app loads.
 export const buyerTitle = (a) => (a.last12 > 0
     ? `${a.acquirer} acquisitions: ${a.last12} deal${a.last12 === 1 ? '' : 's'} in the last 12 months, latest ${monthYr(a.latest)}`
@@ -210,6 +261,7 @@ function Overview() {
                 items={(data.deals || []).map((x) => ({ date: x.first_seen, label: `${x.acquirer} → ${x.target}`,
                     href: x.acquirer_slug ? `/insurance-m-and-a/${x.acquirer_slug}/` : x.latest_link, external: !x.acquirer_slug,
                     meta: [x.segment, x.country, x.status && x.status !== 'announced' ? x.status : null].filter(Boolean).join(' · ') }))} />
+            <InPlay items={data.in_play} />
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
                 <Stack direction="row" spacing={3} flexWrap="wrap" useFlexGap>
                     <Stat value={l.deals} label="deals in the last 12 months" />
