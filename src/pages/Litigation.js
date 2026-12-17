@@ -11,11 +11,15 @@ import "../assets/app.css"
 const API = process.env.REACT_APP_API_KEY;
 export const KINDS = [
     ["sca", "Filed class actions", "Securities class actions filed in US courts, with class period and lead-plaintiff deadline"],
-    ["investigation", "Investigations", "Plaintiff firms investigating possible securities claims: often the step before a filing"],
-    ["derivative", "Derivative suits", "Shareholder derivative actions and investigations on behalf of the company against its directors and officers"],
-    ["merger", "M&A objections", "Investigations into whether a merger or buyout is fair to shareholders"],
+    ["investigation,merger,derivative", "Investigations", "Plaintiff firms looking into possible claims, often the step before a filed class action. Disclosure investigations follow a share drop or bad news; deal investigations (merger objections) question a buyout's price or process; derivative claims are brought on the company's behalf against its directors"],
 ];
+// what each investigation is about; a type only gets a filter when there are cases of it
+const TYPES = [["investigation", "Disclosure"], ["merger", "Deal (M&A)"], ["derivative", "Derivative"]];
+const TYPE_LABEL = { merger: 'Deal (M&A)', derivative: 'Derivative' };
+// what a D&O reader filters by: what triggered or characterises the claim (themes come from the API)
+const THEMES = [["AI", "AI-related"], ["Short-seller report", "Short-seller report"], ["Insurer", "Insurers sued"]];
 const BAR = '#3b6fa8';
+const TRACKING_START = '2026-11-20';  // first newswire release recorded; that month is a part month
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '–');
 const fmtShort = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '');
 const daysFrom = (d) => Math.round((new Date(String(d).slice(0, 10) + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5);
@@ -53,7 +57,10 @@ function CaseRow({ c }) {
                         </Link>
                     </Typography>
                 </Box>
-                <Stack direction="row" spacing={0.75} sx={{ flexShrink: 0, mt: { xs: 0.5, sm: 0 } }}>
+                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ flexShrink: 0, mt: { xs: 0.5, sm: 0 } }}>
+                    {TYPE_LABEL[c.kind] && <Chip size="small" label={TYPE_LABEL[c.kind]} sx={{ bgcolor: '#eef3f8' }} />}
+                    {(c.themes || []).map((th) => <Chip key={th} size="small" variant="outlined" label={th === 'Insurer' ? 'Insurer' : th}
+                        sx={{ bgcolor: '#fff', borderColor: th === 'Insurer' ? '#22b8b1' : undefined }} />)}
                     {dl !== null && (
                         <Chip size="small" variant="outlined" label={dl >= 0 ? `Lead plaintiff deadline ${fmtDate(c.lead_deadline)}` : `Deadline passed ${fmtShort(c.lead_deadline)}`}
                             sx={dl >= 0 && dl <= 14 ? { borderColor: '#d9822b', color: '#a35b12' } : { bgcolor: '#fff' }} />
@@ -72,6 +79,9 @@ export default function Litigation() {
     const [debounced, setDebounced] = React.useState("");
     const [data, setData] = React.useState(null);
     const [error, setError] = React.useState(false);
+    const [type, setType] = React.useState("");    // investigation type filter
+    const [theme, setTheme] = React.useState("");  // theme filter
+    React.useEffect(() => { setType(""); setTheme(""); }, [kind]);
 
     React.useEffect(() => {
         setPageMeta("Securities class action tracker: new D&O lawsuits, lead plaintiff deadlines · InsuranceWatcher",
@@ -88,9 +98,15 @@ export default function Litigation() {
         return () => { cancelled = true; };
     }, [kind, debounced]);
 
-    const cases = data ? data.cases : [];
-    const monthly = (data ? data.monthly : []).filter((m) => m.kind === kind);
-    const months = monthly.map((m) => m.month);
+    const all = data ? data.cases : [];
+    const kindsShown = kind.split(',');
+    const cases = all.filter((c) => (!type || c.kind === type) && (!theme || (c.themes || []).includes(theme)));
+    const typeCounts = TYPES.map(([k, lab]) => [k, lab, all.filter((c) => c.kind === k).length]).filter((x) => x[2] > 0);
+    const themeCounts = THEMES.map(([k, lab]) => [k, lab, all.filter((c) => (c.themes || []).includes(k)).length]).filter((x) => x[2] > 0);
+    const byMonth = {};
+    (data ? data.monthly : []).filter((m) => kindsShown.includes(m.kind) && (!type || m.kind === type)).forEach((m) => { byMonth[m.month] = (byMonth[m.month] || 0) + Number(m.n); });
+    const months = Object.keys(byMonth).sort();
+    const monthly = months.map((m) => ({ month: m, n: byMonth[m] }));
     const upcoming = cases.filter((c) => c.lead_deadline && daysFrom(c.lead_deadline) >= 0)
         .sort((a, b) => String(a.lead_deadline).localeCompare(String(b.lead_deadline)));
     const last30 = cases.filter((c) => daysFrom(c.first_seen) >= -30).length;
@@ -103,13 +119,13 @@ export default function Litigation() {
                     Securities class action tracker
                 </Typography>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    New US securities class actions, derivative suits and plaintiff-firm investigations as they are announced: the D&O claims pipeline in one place.
+                    New US securities class actions and plaintiff-firm investigations as they are announced, with what triggered them: the D&O claims pipeline in one place.
                 </Typography>
                 <UpdatedNote name="litigation" />
             </Box>
             {data && !debounced && (
-                <ThisWeek title={`New this week: ${kindInfo[1].toLowerCase()}`} anchor="cases" anchorLabel="All cases"
-                    items={cases.map((c) => ({ date: c.first_seen, label: `${c.company || c.ticker}${c.ticker ? ` (${c.ticker})` : ''}`,
+                <ThisWeek title={`New this week: ${kind === 'sca' ? 'filed class actions' : 'investigations'}`} anchor="cases" anchorLabel="All cases"
+                    items={all.map((c) => ({ date: c.first_seen, label: `${c.company || c.ticker}${c.ticker ? ` (${c.ticker})` : ''}`,
                         href: c.latest_link, external: true, meta: [c.sector, c.lead_deadline ? `lead-plaintiff deadline ${fmtDate(c.lead_deadline)}` : null].filter(Boolean).join(' · ') }))} />
             )}
             <div className="filters">
@@ -137,6 +153,18 @@ export default function Litigation() {
                                 <Stat value={cases.length} label={debounced ? 'matching cases' : 'tracked'} />
                                 {kind === 'sca' && <Stat value={upcoming.length} label="open lead-plaintiff deadlines" />}
                             </Stack>
+                            {(typeCounts.length > 1 || themeCounts.length > 0) && (
+                                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: 1.75 }} aria-label="Filter cases">
+                                    {typeCounts.length > 1 && typeCounts.map(([k, lab, n]) => (
+                                        <Chip key={k} size="small" label={`${lab} · ${n}`} onClick={() => setType(type === k ? '' : k)}
+                                            color={type === k ? 'secondary' : 'default'} variant={type === k ? 'filled' : 'outlined'} sx={type === k ? {} : { bgcolor: '#fff' }} />
+                                    ))}
+                                    {themeCounts.map(([k, lab, n]) => (
+                                        <Chip key={k} size="small" label={`${lab} · ${n}`} onClick={() => setTheme(theme === k ? '' : k)}
+                                            color={theme === k ? 'secondary' : 'default'} variant={theme === k ? 'filled' : 'outlined'} sx={theme === k ? {} : { bgcolor: '#fff' }} />
+                                    ))}
+                                </Stack>
+                            )}
                             {months.length >= 2 && (
                                 <Box sx={{ mt: 2 }}>
                                     <Typography variant="body2" sx={{ fontWeight: 600 }}>Newly announced per month</Typography>
@@ -149,6 +177,11 @@ export default function Litigation() {
                                             margin={{ left: 36, right: 10, top: 10, bottom: 26 }}
                                         />
                                     </Box>
+                                    {months[0] === TRACKING_START.slice(0, 7) && (
+                                        <Typography variant="caption" color="text.secondary" component="div">
+                                            {monthLabel(months[0])} is a part month: tracking began {fmtDate(TRACKING_START)}.
+                                        </Typography>
+                                    )}
                                 </Box>
                             )}
                             {kind === 'sca' && data.sectors && data.sectors.length > 0 && (
@@ -195,7 +228,9 @@ export default function Litigation() {
                         )}
 
                         <Card id="cases" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
-                            <Typography variant="subtitle1">{kindInfo[1]}{debounced ? ` matching “${debounced}”` : ''}</Typography>
+                            <Typography variant="subtitle1">
+                                {type ? TYPES.find((x) => x[0] === type)[1] + ' investigations' : kindInfo[1]}{theme ? ` · ${THEMES.find((x) => x[0] === theme)[1]}` : ''}{debounced ? ` matching “${debounced}”` : ''}
+                            </Typography>
                             {cases.length === 0
                                 ? <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No cases yet. New announcements are picked up every hour.</Typography>
                                 : cases.map((c) => <CaseRow key={c.case_key} c={c} />)}

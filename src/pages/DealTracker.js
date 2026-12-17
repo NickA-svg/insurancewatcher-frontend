@@ -395,7 +395,7 @@ function CompanyFile({ c }) {
                     <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>Securities lawsuits</Typography>
                     {c.cases.map((k) => (
                         <Box key={k.ticker + k.kind + k.first_seen} sx={LINK_ROW}>
-                            <Typography variant="body2">{k.company} ({k.ticker}): {k.kind === 'sca' ? 'securities class action filed' : 'shareholder derivative suit'}, first reported {fmtDate(k.first_seen)}.{' '}
+                            <Typography variant="body2">{k.company} ({k.ticker}): {({ sca: 'securities class action filed', derivative: 'shareholder derivative suit', merger: 'deal (merger) investigation by a plaintiff firm' }[k.kind] || 'plaintiff-firm investigation')}, first reported {fmtDate(k.first_seen)}.{' '}
                                 {k.latest_link && <Link href={k.latest_link} target="_blank" rel="noopener">{host(k.latest_link)}</Link>}</Typography>
                         </Box>
                     ))}

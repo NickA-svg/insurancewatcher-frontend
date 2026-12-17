@@ -20,6 +20,8 @@ const { INFO_PAGES } = await import('data:text/javascript,' + encodeURIComponent
     fs.readFileSync(new URL('../src/infoPages.js', import.meta.url), 'utf8')));
 const { WEEKS, WEEK_INDEX } = await import('data:text/javascript,' + encodeURIComponent(
     fs.readFileSync(new URL('../src/weeks.js', import.meta.url), 'utf8')));
+const { outlookLines } = await import('data:text/javascript,' + encodeURIComponent(
+    fs.readFileSync(new URL('../src/doOutlook.js', import.meta.url), 'utf8')));
 const { HOME_INTRO, LINE_INTROS } = await import('data:text/javascript,' + encodeURIComponent(
     fs.readFileSync(new URL('../src/lineIntros.js', import.meta.url), 'utf8')));
 const TAGS = ['Property', 'Casualty', 'Financial Lines', 'Cyber', 'Marine', 'Hull & War', 'Energy', 'Aviation',
@@ -375,6 +377,9 @@ async function main() {
             const li = [];
             if (f.long_run && f.long_run.significant) li.push(`Frequency has risen about ${f.long_run.trend.pct_per_year}% a year since ${t.series[0].year} (95% CI ${f.long_run.trend.ci[0]}% to ${f.long_run.trend.ci[1]}%), from ${f.long_run.early[2]}% of US-listed companies a year in ${f.long_run.early[0]}-${f.long_run.early[1]} to ${f.long_run.late[2]}% in ${f.long_run.late[0]}-${f.long_run.late[1]}.`);
             if (f.recent && !f.recent.significant) li.push(`No significant trend over ${f.recent.years[0]}-${f.recent.years[1]}.`);
+            const ol = outlookLines(t);
+            if (ol && ol.projection) li.push(esc(ol.projection));
+            if (ol && ol.next) li.push(esc(ol.next));
             if (f.size && f.size.significant) li.push(`The largest fifth of SEC-reporting companies by public float were sued at ${f.size.top_vs_bottom.ratio.toFixed(1)} times the rate of the smallest fifth (${f.size.years[0]}-${f.size.years[1]}).`);
             if (f.sectors && f.sectors.rows && f.sectors.rows.length > 1 && !f.sectors.significant) li.push(`No significant shift in the sector mix; ${esc(f.sectors.rows[0].sector)} and ${esc(f.sectors.rows[1].sector.toLowerCase())} remain the most-sued.`);
             trendsHtml = `<h2>D&amp;O claims frequency</h2><p>In ${last.year}, ${last.cases} companies faced a federal securities class action: ${last.rate_pct}% of US-listed companies.</p><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul><p><small>Sources: Federal Judicial Center Integrated Database; World Bank listed domestic companies (CC BY 4.0); SEC EDGAR.</small></p>`;
@@ -382,7 +387,7 @@ async function main() {
         const rows = (lit.cases || []).map((c) => `<tr><td>${esc(c.company || c.ticker)} (${esc(c.ticker)})</td><td>${esc(c.sector || '')}</td><td>${c.class_start ? fmtDate(c.class_start) + ' – ' + fmtDate(c.class_end) : ''}</td><td>${fmtDate(c.lead_deadline)}</td><td><a href="${esc(c.latest_link)}" rel="noopener">${fmtDate(c.first_seen)}</a></td></tr>`).join('');
         page({ urlPath: '/securities-class-actions/', title: 'Securities class action tracker: new D&O lawsuits, lead plaintiff deadlines · InsuranceWatcher',
             description: 'New US securities class actions, shareholder derivative suits and plaintiff-firm investigations as they are announced: class periods, lead-plaintiff deadlines, sectors and share drops.',
-            body: `<h1>Securities class action tracker</h1><p>New US securities class actions, derivative suits and investigations as they are announced: the D&amp;O claims pipeline.</p>${trendsHtml}${rows ? `<table><tr><th>Company</th><th>Sector</th><th>Class period</th><th>Lead plaintiff deadline</th><th>First announced</th></tr>${rows}</table>` : ''}`,
+            body: `<h1>Securities class action tracker</h1><p>New US securities class actions and plaintiff-firm investigations as they are announced, with what triggered them: the D&amp;O claims pipeline.</p>${trendsHtml}${rows ? `<table><tr><th>Company</th><th>Sector</th><th>Class period</th><th>Lead plaintiff deadline</th><th>First announced</th></tr>${rows}</table>` : ''}`,
             jsonld: dataset({ name: 'Securities class action tracker', url: `${SITE}/securities-class-actions/`,
                 description: 'US securities class actions and derivative suits compiled from public law-firm announcements.' }) });
         urls.push({ loc: '/securities-class-actions/', priority: '0.9', changefreq: 'hourly' });
