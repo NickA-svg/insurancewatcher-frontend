@@ -17,6 +17,7 @@ const LOADERS = {
     deals: () => import('./pages/DealTracker'),
     litigation: () => import('./pages/Litigation'),
     cat: () => import('./pages/CatMonitor'),
+    people: () => import('./pages/PeopleMoves'),
 };
 const loaded = {};
 const lazy = {};
@@ -25,7 +26,7 @@ export function pageKey(path, isInfo) {
     if (isInfo) return 'info';
     const pairs = [['/large-loss-monitor', 'largeloss'], ['/contingency-monitor', 'contingency'], ['/energy-monitor', 'energy'],
         ['/marine-monitor', 'marine'], ['/cyber-monitor', 'cyber'], ['/market-performance', 'performance'],
-        ['/insurance-m-and-a', 'deals'], ['/securities-class-actions', 'litigation'], ['/cat-monitor', 'cat']];
+        ['/insurance-m-and-a', 'deals'], ['/securities-class-actions', 'litigation'], ['/cat-monitor', 'cat'], ['/people-moves', 'people']];
     const hit = pairs.find(([prefix]) => path.startsWith(prefix));
     return hit ? hit[1] : 'news';
 }

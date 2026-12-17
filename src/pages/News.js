@@ -77,6 +77,37 @@ function LatestSuits() {
     );
 }
 
+// On the People news page, the latest moves (one line per move) and a way into the tracker.
+function LatestMoves() {
+    const [d, setD] = React.useState(null);
+    React.useEffect(() => {
+        let cancelled = false;
+        fetch(process.env.REACT_APP_API_KEY.concat("people"))
+            .then((r) => (r.ok ? r.json() : Promise.reject()))
+            .then((x) => { if (!cancelled) setD(x); })
+            .catch(() => {});
+        return () => { cancelled = true; };
+    }, []);
+    if (!d || !d.moves.length) return null;
+    return (
+        <Card sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
+            <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1} sx={{ mb: 0.5 }}>
+                <Typography variant="subtitle1">Latest people moves</Typography>
+                <Link {...linkProps('/people-moves/')} underline="hover" sx={{ flexShrink: 0, fontSize: 14 }}>People moves tracker →</Link>
+            </Stack>
+            {d.moves.slice(0, 5).map((m) => (
+                <Typography key={m.move_id} variant="body2" sx={{ py: 0.3 }}>
+                    <b>{m.person}</b> {m.kind === 'appointment' ? `→ ${m.company}${m.role && m.role !== 'board' ? ` as ${m.role}` : ''}` : `${m.kind === 'retirement' ? 'retiring from' : 'leaving'} ${m.company}`}
+                    <Typography component="span" variant="caption" color="text.secondary"> · {new Date(String(m.first_seen) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</Typography>
+                </Typography>
+            ))}
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+                {d.tiles.moves90} moves and {d.tiles.ceo90} CEO changes in the last 90 days, with who is hiring and the firms building teams.
+            </Typography>
+        </Card>
+    );
+}
+
 // On the M&A news page, the latest deals (one line per deal, not per headline) and a way into the tracker.
 function LatestDeals() {
     const [d, setD] = React.useState(null);
@@ -177,6 +208,7 @@ export default function Home({ tag = "All" }) {
     const context = (
         <>
             {tag === "M&A" && !searching && <LatestDeals />}
+            {tag === "People" && !searching && <LatestMoves />}
             {tag !== "All" && !searching && <WeeklyBrief tag={tag} setsMeta onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
             <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
             {MAP_TAGS.includes(tag) && <RecentCatMap />}

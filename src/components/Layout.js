@@ -43,6 +43,7 @@ const Layout = ({ children, path }) => {
                         <a {...linkProps('/market-performance/')}>Market performance</a>
                         <a {...linkProps('/securities-class-actions/')}>Securities class actions</a>
                         <a {...linkProps('/insurance-m-and-a/')}>Insurance M&amp;A tracker</a>
+                        <a {...linkProps('/people-moves/')}>People moves</a>
                         <a {...linkProps('/week/')}>Week in review</a>
                         <a {...linkProps('/about/')}>About</a>
                         <a {...linkProps('/contact/')}>Contact us</a>

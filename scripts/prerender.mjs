@@ -81,7 +81,7 @@ body{margin:0;background:#f4f6f8}
 @media (max-width:600px){.pre h1{font-size:24px}.pre-main{padding-top:18px}}
 </style>`;
 const MARK = `<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f1f2b"/><path d="M7 32 Q32 8 57 32 Q32 56 7 32 Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#13303f" stroke="#3dd2cc" stroke-width="2.6"/><circle cx="32" cy="32" r="2.6" fill="#3dd2cc"/><circle cx="35.6" cy="26" r="1.9" fill="#f0a35b"/></svg>`;
-const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/large-loss-monitor/', 'Large Loss'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Market performance'], ['/securities-class-actions/', 'Class action tracker'], ['/insurance-m-and-a/', 'M&A tracker']];
+const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/large-loss-monitor/', 'Large Loss'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Market performance'], ['/securities-class-actions/', 'Class action tracker'], ['/insurance-m-and-a/', 'M&A tracker'], ['/people-moves/', 'People moves']];
 const header = (urlPath) => {
     const on = (href) => (href === '/' ? !SECTIONS.slice(1).some(([h]) => urlPath.startsWith(h)) : urlPath.startsWith(href));
     return `<header class="pre-top"><div class="pre-top-in"><a class="pre-brand" href="/">${MARK}<span><b>Insurance<span>Watcher</span></b><small>Market intelligence</small></span></a>
@@ -89,7 +89,7 @@ const header = (urlPath) => {
 };
 const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&amp;utm_medium=site'; // HTML-escaped: used in an href
 const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in"><p style="margin:0 0 10px;font-size:14px;color:#14212b"><b>InsuranceWatcher Weekly:</b> the re/insurance week in five minutes, free every Sunday. <a href="${NEWSLETTER}" style="color:#0b7f7a;font-weight:700">Subscribe →</a></p>InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; energy data from the US EIA, BSEE and BLS. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
-<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/large-loss-monitor/">Large Loss Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/marine-monitor/">Marine &amp; war risk</a><a href="/energy-monitor/">Energy insurance market</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/week/">Week in review</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
+<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/large-loss-monitor/">Large Loss Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/marine-monitor/">Marine &amp; war risk</a><a href="/energy-monitor/">Energy insurance market</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/people-moves/">People moves</a><a href="/week/">Week in review</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
 
 // schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
 // dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
@@ -209,7 +209,7 @@ async function main() {
                 }
             } catch { /* brief optional */ }
             page({ urlPath: `/news/${slug(t)}/`, title: newsTitle(t, week), description: newsDescription(t, week),
-                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(LINE_INTROS[t] || `${t} headlines, the themes rising this week, rate momentum and the events moving the market.`)}</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
+                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(LINE_INTROS[t] || `${t} headlines, the themes rising this week, rate momentum and the events moving the market.`)}</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${t === 'People' ? '<p><a href="/people-moves/"><b>People moves tracker →</b></a> every appointment and exit as one record, CEO changes, who is hiring and the firms building teams.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
                 jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: newsLabel(t), url: `${SITE}/news/${slug(t)}/` } });
             urls.push({ loc: `/news/${slug(t)}/`, priority: '0.8', changefreq: 'hourly' });
         } catch (e) { console.warn(`prerender ${t}:`, e.message); }
@@ -443,6 +443,41 @@ async function main() {
             } catch (e) { console.warn(`prerender buyer ${b.slug}:`, e.message); }
         }
     } catch (e) { console.warn('prerender deals:', e.message); }
+
+    // People moves tracker, and one page per company with three or more moves
+    try {
+        const pm = await getJSON('people');
+        if (pm) {
+            const moveLi = (m) => {
+                const what = m.kind === 'appointment' ? `${m.role && m.role !== 'board' ? esc(m.role) + ' at' : m.role === 'board' ? 'joins the board of' : 'joins'} ${esc(m.company)}` : `${m.kind === 'retirement' ? 'retiring' : 'leaving'}${m.role ? ' as ' + esc(m.role) : ''}, ${esc(m.company)}`;
+                return `<li><b>${esc(m.person)}</b>: ${what}${m.from_company ? `, from ${esc(m.from_company)}` : ''}<small>${fmtDate(m.first_seen)}${m.function ? ' · ' + esc(m.function) : ''} · <a href="${esc(m.latest_link)}" rel="noopener">${esc(host(m.latest_link))}</a></small></li>`;
+            };
+            const big = new Set(pm.companies.map((c) => c.slug));
+            const hirers = pm.top_hirers.map((h) => `<li>${big.has(h.slug) ? `<a href="/people-moves/${h.slug}/">${esc(h.company)}</a>` : esc(h.company)}<small>${h.n} appointments in the last 12 months</small></li>`).join('');
+            const building = pm.building.length ? `<h2>Building teams</h2><ul>${pm.building.map((b) => `<li><b>${esc(b.company)}</b>: ${b.n} hires ${fmtDate(b.from)} to ${fmtDate(b.to)}${b.focus ? `, mostly ${esc(b.focus)}` : ''}</li>`).join('')}</ul>` : '';
+            page({ urlPath: '/people-moves/', title: 'Insurance people moves: appointments, CEO changes and who is hiring · InsuranceWatcher',
+                description: `Every insurance, reinsurance and broking appointment, exit and retirement in the trade press: ${pm.tiles.moves90} moves in the last 90 days, ${pm.tiles.ceo90} CEO changes, the most active hirers and firms building teams.`,
+                body: `<h1>Insurance people moves</h1><p>Who is moving where across insurance, reinsurance and broking: one record per move, each linked to its reports. ${pm.tiles.moves90} moves in the last 90 days, including ${pm.tiles.ceo90} CEO changes.</p>${building}<h2>CEO watch</h2><ul>${pm.ceo_watch.slice(0, 10).map(moveLi).join('')}</ul><h2>Most active hirers</h2><ul>${hirers}</ul><h2>Latest moves</h2><ul>${pm.moves.slice(0, 60).map(moveLi).join('')}</ul><p><small>${esc(pm.method)}</small></p>`,
+                jsonld: dataset({ name: 'Insurance people moves tracker', url: `${SITE}/people-moves/`,
+                    description: 'Insurance, reinsurance and broking appointments, departures and retirements compiled from trade-press headlines, one record per move, linked to sources.' }) });
+            urls.push({ loc: '/people-moves/', priority: '0.9', changefreq: 'daily' });
+            for (const c of pm.companies.slice(0, 300)) {
+                try {
+                    const d = await getJSON(`people/company/${encodeURIComponent(c.slug)}`);
+                    if (!d) continue;
+                    const thin = d.n < 5;
+                    page({ urlPath: `/people-moves/${c.slug}/`, title: `${d.company} people moves: hires, exits and appointments · InsuranceWatcher`,
+                        description: `Who has joined and left ${d.company}: ${d.joined.length} appointments and ${d.left.length} exits reported since ${fmtDate(d.first)}, each linked to its source.`,
+                        noindex: thin,
+                        body: `<p><a href="/people-moves/">← People moves tracker</a></p><h1>${esc(d.company)} people moves</h1><p>${d.joined.length} appointments and ${d.left.length} exits at ${esc(d.company)} reported since ${fmtDate(d.first)}; latest ${fmtDate(d.latest)}.</p><h2>Joined</h2><ul>${d.joined.map(moveLi).join('')}</ul>${d.left.length ? `<h2>Left</h2><ul>${d.left.map(moveLi).join('')}</ul>` : ''}<p><small>Built from the people headlines InsuranceWatcher collects.</small></p>`,
+                        jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${d.company} people moves`, url: `${SITE}/people-moves/${c.slug}/`,
+                            dateModified: today, about: { '@type': 'Organization', name: d.company },
+                            isPartOf: { '@type': 'CollectionPage', name: 'Insurance people moves', url: `${SITE}/people-moves/` } } });
+                    if (!thin) urls.push({ loc: `/people-moves/${c.slug}/`, priority: '0.6', changefreq: 'weekly' });
+                } catch (e) { console.warn(`prerender people ${c.slug}:`, e.message); }
+            }
+        }
+    } catch (e) { console.warn('prerender people:', e.message); }
 
     fs.writeFileSync(path.join(BUILD, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`);
     fs.writeFileSync(path.join(BUILD, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /social/\n\nSitemap: ${SITE}/sitemap.xml\n`);
