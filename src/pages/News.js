@@ -69,7 +69,7 @@ function LatestSuits() {
             </Stack>
             {cases.map((c) => (
                 <Typography key={c.case_key} variant="body2" sx={{ py: 0.3 }}>
-                    <b>{c.company || c.ticker}</b> ({c.ticker}){c.sector ? ` · ${c.sector}` : ''}
+                    <b>{c.company || c.ticker}</b> ({c.ticker}){c.sector_group ? ` · ${c.sector_group}` : ''}
                     <Typography component="span" variant="caption" color="text.secondary"> · announced {new Date(String(c.first_seen) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</Typography>
                 </Typography>
             ))}

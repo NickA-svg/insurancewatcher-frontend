@@ -46,7 +46,7 @@ function CaseRow({ c }) {
                         <Typography component="span" variant="body2" color="text.secondary">{c.exchange ? `${c.exchange}: ` : ''}{c.ticker}</Typography>
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        {c.sector ? `${c.sector} · ` : ''}
+                        {c.sector_group ? <span title={c.sector || undefined}>{c.sector_group} · </span> : null}
                         {c.class_start ? <>Class period {fmtDate(c.class_start)} – {fmtDate(c.class_end)} · </> : null}
                         first announced {fmtDate(c.first_seen)}
                         {c.share_drop ? <> · share drop {c.share_drop}%</> : null}
@@ -81,7 +81,8 @@ export default function Litigation() {
     const [error, setError] = React.useState(false);
     const [type, setType] = React.useState("");    // investigation type filter
     const [theme, setTheme] = React.useState("");  // theme filter
-    React.useEffect(() => { setType(""); setTheme(""); }, [kind]);
+    const [group, setGroup] = React.useState("");  // sector group filter
+    React.useEffect(() => { setType(""); setTheme(""); setGroup(""); }, [kind]);
 
     React.useEffect(() => {
         setPageMeta("Securities class action tracker: new D&O lawsuits, lead plaintiff deadlines · InsuranceWatcher",
@@ -100,7 +101,7 @@ export default function Litigation() {
 
     const all = data ? data.cases : [];
     const kindsShown = kind.split(',');
-    const cases = all.filter((c) => (!type || c.kind === type) && (!theme || (c.themes || []).includes(theme)));
+    const cases = all.filter((c) => (!type || c.kind === type) && (!theme || (c.themes || []).includes(theme)) && (!group || c.sector_group === group));
     const typeCounts = TYPES.map(([k, lab]) => [k, lab, all.filter((c) => c.kind === k).length]).filter((x) => x[2] > 0);
     const themeCounts = THEMES.map(([k, lab]) => [k, lab, all.filter((c) => (c.themes || []).includes(k)).length]).filter((x) => x[2] > 0);
     const byMonth = {};
@@ -126,7 +127,7 @@ export default function Litigation() {
             {data && !debounced && (
                 <ThisWeek title={`New this week: ${kind === 'sca' ? 'filed class actions' : 'investigations'}`} anchor="cases" anchorLabel="All cases"
                     items={all.map((c) => ({ date: c.first_seen, label: `${c.company || c.ticker}${c.ticker ? ` (${c.ticker})` : ''}`,
-                        href: c.latest_link, external: true, meta: [c.sector, c.lead_deadline ? `lead-plaintiff deadline ${fmtDate(c.lead_deadline)}` : null].filter(Boolean).join(' · ') }))} />
+                        href: c.latest_link, external: true, meta: [c.sector_group, c.lead_deadline ? `lead-plaintiff deadline ${fmtDate(c.lead_deadline)}` : null].filter(Boolean).join(' · ') }))} />
             )}
             <div className="filters">
                 <OutlinedInput fullWidth size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, ticker or sector…"
@@ -188,12 +189,15 @@ export default function Litigation() {
                                 <Box sx={{ mt: 1.5 }}>
                                     <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>Most-sued sectors, last 12 months</Typography>
                                     <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                                        {data.sectors.map((s) => <Chip key={s.sector} size="small" variant="outlined" label={`${s.sector} · ${s.n}`} onClick={() => setQ(s.sector)} />)}
+                                        {data.sectors.map((s) => (
+                                            <Chip key={s.sector} size="small" label={`${s.sector} · ${s.n}`} onClick={() => setGroup(group === s.sector ? '' : s.sector)}
+                                                color={group === s.sector ? 'secondary' : 'default'} variant={group === s.sector ? 'filled' : 'outlined'} sx={group === s.sector ? {} : { bgcolor: '#fff' }} />
+                                        ))}
                                     </Stack>
                                 </Box>
                             )}
                             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>
-                                Compiled automatically from plaintiff law-firm announcements on public newswires (tracking began November 2026). Allegations only; a filing is not a finding of wrongdoing. Sectors from SEC filings.
+                                Compiled automatically from plaintiff law-firm announcements on public newswires (tracking began November 2026). Allegations only; a filing is not a finding of wrongdoing. Sectors are SEC industry codes grouped as in the long view below.
                             </Typography>
                         </Card>
 
@@ -221,7 +225,7 @@ export default function Litigation() {
                                 {upcoming.slice(0, 6).map((c) => (
                                     <Typography key={c.case_key} variant="body2" sx={{ py: 0.3 }}>
                                         <b>{fmtDate(c.lead_deadline)}</b> · {c.company || c.ticker} ({c.ticker})
-                                        {c.sector ? <Typography component="span" variant="caption" color="text.secondary"> · {c.sector}</Typography> : null}
+                                        {c.sector_group ? <Typography component="span" variant="caption" color="text.secondary"> · {c.sector_group}</Typography> : null}
                                     </Typography>
                                 ))}
                             </Card>
@@ -229,7 +233,7 @@ export default function Litigation() {
 
                         <Card id="cases" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
                             <Typography variant="subtitle1">
-                                {type ? TYPES.find((x) => x[0] === type)[1] + ' investigations' : kindInfo[1]}{theme ? ` · ${THEMES.find((x) => x[0] === theme)[1]}` : ''}{debounced ? ` matching “${debounced}”` : ''}
+                                {type ? TYPES.find((x) => x[0] === type)[1] + ' investigations' : kindInfo[1]}{theme ? ` · ${THEMES.find((x) => x[0] === theme)[1]}` : ''}{group ? ` · ${group}` : ''}{debounced ? ` matching “${debounced}”` : ''}
                             </Typography>
                             {cases.length === 0
                                 ? <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No cases yet. New announcements are picked up every hour.</Typography>
