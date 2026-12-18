@@ -292,6 +292,22 @@ function Hub() {
                 </Box>
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
+                {(data.sec_programmes || []).length > 0 && (
+                    <Card id="sec-programmes" sx={{ ...CARD, height: 'fit-content', scrollMarginTop: 80, borderTop: '3px solid #24548a' }}>
+                        <H2 sub="Reinsurance programmes US-listed insurers have announced in SEC filings, in their own words">Programmes filed with the SEC</H2>
+                        {data.sec_programmes.slice(0, 6).map((f) => (
+                            <Box key={f.link} sx={{ py: 0.9, borderTop: '1px solid #eef2f4' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                    {f.company}{f.ticker ? ` (${f.ticker})` : ''}{f.headline_figure ? ` · ${f.headline_figure}` : ''}{f.cat_bond ? ' · includes cat bonds' : ''}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary" component="div" sx={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{f.summary}</Typography>
+                                <Typography variant="caption" color="text.secondary" component="div">
+                                    Filed {fmtDate(f.filed)} · <Link href={f.link} target="_blank" rel="noopener noreferrer" underline="hover">8-K on SEC EDGAR</Link>
+                                </Typography>
+                            </Box>
+                        ))}
+                    </Card>
+                )}
                 <Section name="Renewals & pricing" items={sec['Renewals & pricing']} renewals={data.renewals} />
                 <Section name="Parametric" items={[...(sec['Parametric payout'] || []), ...(sec.Parametric || [])].slice(0, 8)} />
                 <Section name="ILS market" items={sec['ILS market']} />

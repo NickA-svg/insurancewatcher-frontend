@@ -187,6 +187,23 @@ function Overview() {
                     <Feed data={data} prev={prev} companies={companies} />
                 </Box>
                 <Box sx={{ minWidth: 0 }}>
+                    {(data.sec_changes || []).length > 0 && (
+                        <Card id="sec" sx={{ ...SIDE, borderTop: '3px solid #24548a', scrollMarginTop: 80 }}>
+                            <H2 sub="Officer and director changes US-listed insurers and brokers have filed with the SEC (Form 8-K, Item 5.02), often before the trade press reports them">From SEC filings</H2>
+                            {data.sec_changes.slice(0, 8).map((f) => (
+                                <Box key={f.link} sx={{ py: 0.9, borderTop: '1px solid #eef2f4' }}>
+                                    <Typography variant="body2">
+                                        <b>{f.person || 'Officer change'}</b>{' '}
+                                        {{ appointment: 'appointed', retirement: 'retiring', departure: 'leaving', board: 'joins the board' }[f.change] || ''}
+                                        {f.role ? `, ${f.role}` : ''} · {f.company}{f.ticker ? ` (${f.ticker})` : ''}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary" component="div">
+                                        Filed {fmtDate(f.filed)} · {f.type} · <Link href={f.link} target="_blank" rel="noopener noreferrer" underline="hover">8-K on SEC EDGAR</Link>
+                                    </Typography>
+                                </Box>
+                            ))}
+                        </Card>
+                    )}
                     {data.building && data.building.firms && (
                         <Card sx={{ ...SIDE, borderTop: '3px solid #f0a35b' }}>
                             <H2 sub={`Hiring well above their own usual pace in the last ${data.building.window || 60} days, measured against their share of all reported hires`}>Building teams</H2>
