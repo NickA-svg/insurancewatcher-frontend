@@ -3,6 +3,7 @@ import NavigationBar, { MONITORS, GUIDES } from "./Navigation"
 import ScrollButton from "./ScrollComponent";
 import ErrorBoundary from "./ErrorBoundary";
 import NewsletterNudge from "./NewsletterNudge";
+import SubscribeForm from "./SubscribeForm";
 import AdSlot, { showsAd } from "./AdSlot";
 import { tagGroups } from "./TitleTags";
 import { linkProps, tagSlug } from "../router";
@@ -21,7 +22,10 @@ const Layout = ({ children, path }) => {
             <aside className="newsletter-band" aria-label="Newsletter">
                 <div className="newsletter-in">
                     <div><b>InsuranceWatcher Weekly</b><span>The re/insurance week in five minutes: cat losses, cat bonds, deals, people moves and cyber. Free, every Sunday.</span></div>
-                    <a className="newsletter-btn" href={NEWSLETTER} target="_blank" rel="noopener noreferrer">Subscribe</a>
+                    <div className="newsletter-form">
+                        <SubscribeForm />
+                        <a className="newsletter-alt" href={NEWSLETTER} target="_blank" rel="noopener noreferrer">or subscribe on beehiiv</a>
+                    </div>
                 </div>
             </aside>
             <footer className="site-footer">
