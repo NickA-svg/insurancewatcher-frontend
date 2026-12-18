@@ -1,6 +1,8 @@
+import "../assets/app.css";
 import NavigationBar, { MONITORS, GUIDES } from "./Navigation"
 import ScrollButton from "./ScrollComponent";
 import ErrorBoundary from "./ErrorBoundary";
+import NewsletterNudge from "./NewsletterNudge";
 import AdSlot, { showsAd } from "./AdSlot";
 import { tagGroups } from "./TitleTags";
 import { linkProps, tagSlug } from "../router";
@@ -15,9 +17,10 @@ const Layout = ({ children, path }) => {
             <main id="main" tabIndex={-1}><ErrorBoundary resetKey={path}>{children}</ErrorBoundary></main>
             {showsAd(path) && <AdSlot key={path} />}
             <ScrollButton />
+            <NewsletterNudge path={path} />
             <aside className="newsletter-band" aria-label="Newsletter">
                 <div className="newsletter-in">
-                    <div><b>InsuranceWatcher Weekly</b><span>The re/insurance week in five minutes: deals, cat losses, cyber and war risk. Free, every Sunday.</span></div>
+                    <div><b>InsuranceWatcher Weekly</b><span>The re/insurance week in five minutes: cat losses, cat bonds, deals, people moves and cyber. Free, every Sunday.</span></div>
                     <a className="newsletter-btn" href={NEWSLETTER} target="_blank" rel="noopener noreferrer">Subscribe</a>
                 </div>
             </aside>
