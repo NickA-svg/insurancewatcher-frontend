@@ -19,14 +19,15 @@ export const GUIDES = [
     { to: '/marine-monitor/', label: 'Marine & war risk' },
     { to: '/energy-monitor/', label: 'Energy insurance market' },
 ];
+// Trackers sit in one menu so the bar fits a 1024px laptop; Cat bonds & ILS also keeps its own place in the bar.
 const DATA = [
-    // Bar labels are the page titles, shortened only where the bar has no room for the whole title
-    { to: '/market-performance/', label: 'Market performance', long: 'Market performance' },
-    { to: '/securities-class-actions/', label: 'Class action tracker', long: 'Securities class action tracker' },
-    { to: '/reinsurance/', label: 'Cat bonds & ILS', long: 'Reinsurance, cat bonds & ILS' },
-    { to: '/insurance-m-and-a/', label: 'M&A tracker', long: 'Insurance M&A tracker' },
-    { to: '/people-moves/', label: 'People moves', long: 'Insurance people moves' },
+    { to: '/market-performance/', label: 'Market performance', long: 'Market performance', blurb: 'Combined ratios and results by company' },
+    { to: '/securities-class-actions/', label: 'Class actions', long: 'Securities class action tracker', blurb: 'New D&O lawsuits and claims frequency' },
+    { to: '/insurance-m-and-a/', label: 'M&A', long: 'Insurance M&A tracker', blurb: 'Deals, buyers and deals in play' },
+    { to: '/people-moves/', label: 'People moves', long: 'Insurance people moves', blurb: 'Appointments, exits and who is hiring' },
+    { to: '/reinsurance/', label: 'Cat bonds & ILS', long: 'Reinsurance, cat bonds & ILS', blurb: 'Cat bonds, towers and live event watch' },
 ];
+const FEATURED = DATA[4];
 const MAIL = 'mailto:insurancewatcher@outlook.com';
 
 const isNews = (path) => path === '/' || path.startsWith('/news');
@@ -46,11 +47,13 @@ function BarLink({ to, active, children, ...rest }) {
 
 export default function NavigationBar({ path = '/' }) {
     const [menuEl, setMenuEl] = React.useState(null);
+    const [dataEl, setDataEl] = React.useState(null);
+    const onData = DATA.find((d) => on(path, d.to));
     const [drawer, setDrawer] = React.useState(false);
     const onMonitor = MONITORS.find((m) => on(path, m.to));
     const go = (to) => (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-        e.preventDefault(); setMenuEl(null); setDrawer(false); navigate(to);
+        e.preventDefault(); setMenuEl(null); setDataEl(null); setDrawer(false); navigate(to);
     };
 
     return (
@@ -67,8 +70,22 @@ export default function NavigationBar({ path = '/' }) {
                         onClick={(e) => setMenuEl(e.currentTarget)} endIcon={<KeyboardArrowDownIcon sx={{ transition: 'transform 150ms', transform: menuEl ? 'rotate(180deg)' : 'none' }} />}>
                         Monitors{onMonitor && <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>&nbsp;· {onMonitor.label}</Box>}
                     </BarLink>
-                    {DATA.map((d) => <BarLink key={d.to} to={d.to} active={on(path, d.to)}>{d.label}</BarLink>)}
+                    <BarLink active={!!onData && onData !== FEATURED} aria-haspopup="true" aria-expanded={Boolean(dataEl)} aria-controls="trackers-menu"
+                        onClick={(e) => setDataEl(e.currentTarget)} endIcon={<KeyboardArrowDownIcon sx={{ transition: 'transform 150ms', transform: dataEl ? 'rotate(180deg)' : 'none' }} />}>
+                        Trackers{onData && onData !== FEATURED && <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>&nbsp;· {onData.label}</Box>}
+                    </BarLink>
+                    <BarLink to={FEATURED.to} active={on(path, FEATURED.to) || on(path, '/cat-bonds')}>{FEATURED.label}</BarLink>
                 </Box>
+                <Menu id="trackers-menu" anchorEl={dataEl} open={Boolean(dataEl)} onClose={() => setDataEl(null)}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }} transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+                    slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 2, minWidth: 300, boxShadow: '0 12px 32px rgba(15,31,43,0.18)' } } }}>
+                    {DATA.map((d) => (
+                        <MenuItem key={d.to} component="a" href={d.to} onClick={go(d.to)} selected={on(path, d.to)} sx={{ py: 1, display: 'block' }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{d.long}</Typography>
+                            <Typography variant="caption" color="text.secondary">{d.blurb}</Typography>
+                        </MenuItem>
+                    ))}
+                </Menu>
                 <Menu id="monitors-menu" anchorEl={menuEl} open={Boolean(menuEl)} onClose={() => setMenuEl(null)}
                     anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }} transformOrigin={{ vertical: 'top', horizontal: 'left' }}
                     slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 2, minWidth: 300, boxShadow: '0 12px 32px rgba(15,31,43,0.18)' } } }}>
@@ -112,7 +129,7 @@ export default function NavigationBar({ path = '/' }) {
                         </ListItemButton>
                     ))}
                     <Divider />
-                    <ListSubheader sx={{ lineHeight: '36px' }}>Data</ListSubheader>
+                    <ListSubheader sx={{ lineHeight: '36px' }}>Trackers</ListSubheader>
                     {DATA.map((d) => (
                         <ListItemButton key={d.to} component="a" href={d.to} onClick={go(d.to)} selected={on(path, d.to)}>
                             <ListItemText primary={d.long} primaryTypographyProps={{ fontWeight: 600, fontSize: 15, sx: { whiteSpace: 'normal' } }} />

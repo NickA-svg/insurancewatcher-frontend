@@ -153,7 +153,7 @@ function Overview() {
         fetch(`${API}people`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => setData(null));
     }, []);
     if (data === undefined) return <div className="loader-div"><CircularProgress color="secondary" /></div>;
-    if (!data) return <Alert severity="info">The people moves tracker is updating. Please check back shortly, or see the latest <Link {...linkProps('/news/people/')}>people headlines</Link>.</Alert>;
+    if (!data || !data.tiles) return <Alert severity="info">The people moves tracker is updating. Please check back shortly, or see the latest <Link {...linkProps('/news/people/')}>people headlines</Link>.</Alert>;
     const companies = new Set(data.companies.map((c) => c.slug));
     const t = data.tiles;
     const fresh = prev ? data.moves.filter((m) => isNew(prev, m.first_seen)) : [];

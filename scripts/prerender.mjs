@@ -16,6 +16,8 @@ const SITE = (process.env.SITE_URL || 'https://insurancewatcher.news').replace(/
 // page titles and headings shared with the app (src/newsLabels.js is ESM inside a CommonJS package, so load it as a module from source)
 const { newsLabel, newsTitle, newsDescription } = await import('data:text/javascript,' + encodeURIComponent(
     fs.readFileSync(new URL('../src/newsLabels.js', import.meta.url), 'utf8')));
+const { fitTitle } = await import('data:text/javascript,' + encodeURIComponent(
+    fs.readFileSync(new URL('../src/seoTitle.js', import.meta.url), 'utf8')));
 const { INFO_PAGES } = await import('data:text/javascript,' + encodeURIComponent(
     fs.readFileSync(new URL('../src/infoPages.js', import.meta.url), 'utf8')));
 const { WEEKS, WEEK_INDEX } = await import('data:text/javascript,' + encodeURIComponent(
@@ -100,8 +102,9 @@ const dataset = ({ name, url, description }) => ({
     publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE },
 });
 
-function page({ urlPath, title, description, body, jsonld, noindex = false }) {
+function page({ urlPath, title: fullTitle, description, body, jsonld, noindex = false }) {
     const url = SITE + urlPath;
+    const title = fitTitle(fullTitle);   // Google shows ~60 characters (src/seoTitle.js)
     let html = template
         .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
         .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(description)}" />`)
@@ -181,7 +184,7 @@ async function main() {
         const trackersCard = `<section><h2>What InsuranceWatcher tracks</h2><p>${esc(HOME_INTRO.about)}</p><ul>${HOME_INTRO.trackers.map(([, n, h, w]) => `<li><a href="${h}"><b>${esc(n)}</b></a>: ${esc(w)}</li>`).join('')}</ul><p>${esc(HOME_INTRO.weekly)} <a href="/week/">All weeks</a></p></section>`;
         // same order as the page readers see: headlines first, the site's own writing in the feed (FeedCards.js)
         const feed = `<ul>${latest.map((a, k) => (k === 3 ? `</ul>${weekCard}<ul>` : k === 8 ? `</ul>${trackersCard}<ul>` : '') + `<li><a href="${esc(a.Link)}" rel="noopener">${esc(a.Title)}</a> <small>${esc(host(a.Link))} · ${fmtDate(a.YearMonthDay)}</small></li>`).join('')}</ul>${latest.length <= 8 ? trackersCard : ''}`;
-        page({ urlPath: '/', title: 'InsuranceWatcher · Re/insurance market news, cat losses & cyber intelligence',
+        page({ urlPath: '/', title: 'InsuranceWatcher: re/insurance news, cat losses and cyber',
             description: 'Free re/insurance and London market intelligence: the latest news by line of business, a market-cycle tracker, catastrophe loss estimates, cyber exposure and market performance.',
             body: `<h1>Latest re/insurance news</h1><p>${esc(HOME_INTRO.tagline)}</p>${glance}${navHtml}${feed}`,
             jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'InsuranceWatcher', url: SITE },
@@ -486,14 +489,26 @@ async function main() {
                         ['Territory', (d.regions || []).join(', ')], ['Term', d.term_years ? `${d.term_years} years` : ''], ['Structurers', (d.structurers || []).join(', ')]].filter((r) => r[1]);
                     const reports = [...(d.articles || []).map((a) => `<li><a href="${esc(a.link)}" rel="noopener">${esc(a.title)}</a><small>${fmtDate(a.published)} · ${esc(a.source)}</small></li>`),
                         ...(d.curated_sources || []).map((s2) => `<li><a href="${esc(s2.url)}" rel="noopener">${esc(s2.title)}</a></li>`)].join('');
-                    const thin = facts.length < 3 && !x.tower;
-                    page({ urlPath: `/cat-bonds/${d.deal_id}/`, noindex: thin,
+                    // pages carrying little beyond a headline stay out of Google until more is known (AdSense judges thin pages)
+                    const thin = facts.length < 4 && !x.tower;
+                    const TRIG = { Indemnity: 'It pays on the sponsor\'s own losses, like traditional reinsurance, so recovery follows actual claims but takes longer to settle.',
+                        'Industry index': 'It pays on market-wide insured losses reported by an independent agent such as PCS or PERILS, so it settles faster than indemnity but may not match the sponsor\'s own loss.',
+                        Parametric: 'It pays on a measured feature of the event, such as central pressure or magnitude in a defined area, with no loss adjusting, so payment can follow within weeks.',
+                        'Modelled loss': 'It pays on the loss a catastrophe model calculates for the real event against a fixed portfolio.' };
+                    const guide = { Indemnity: 'indemnity-trigger', 'Industry index': 'industry-index-trigger', Parametric: 'parametric-trigger', 'Modelled loss': 'modelled-loss-trigger' };
+                    const yr = String(d.first_seen).slice(0, 4);
+                    const peers = il.deals.filter((o) => o.kind === 'Cat bond' && String(o.first_seen).startsWith(yr) && (d.perils || []).some((p2) => (o.perils || []).includes(p2)));
+                    const context = `<h2>How this deal works</h2><p>${d.trigger ? `${esc(dn(d))} uses ${/^[IA]/.test(d.trigger) ? 'an' : 'a'} ${esc(d.trigger.toLowerCase())} trigger. ${TRIG[d.trigger] || ''} <a href="/reinsurance/guides/${guide[d.trigger]}/">How ${esc(d.trigger.toLowerCase())} triggers work</a>.` : `The trigger was not stated in the reports we can use. <a href="/reinsurance/guides/how-cat-bonds-work/">How cat bonds work</a>.`}${d.retro ? ' The sponsor is a reinsurer or Lloyd\'s syndicate buying retrocession, protection for its own reinsurance book.' : ''}</p>${peers.length > 1 ? `<p>It is one of ${peers.length} cat bonds covering ${esc((d.perils || []).slice(0, 2).join(' or ').toLowerCase())} that we track from ${yr}.</p>` : ''}`;
+                    const dealBody = `<p><a href="/reinsurance/">← Reinsurance, cat bonds &amp; ILS</a></p><h1>${esc(dn(d))}</h1><table>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</table>${x.tower ? `<p>${esc(x.tower.summary)} <a href="/reinsurance/towers/${x.tower.slug}/">See the tower</a>.</p>` : ''}${context}<h2>Reports</h2><ul>${reports}</ul>${x.same_sponsor.length ? `<h2>Other deals${d.sponsor ? ' for ' + esc(d.sponsor) : ''}</h2><ul>${x.same_sponsor.map(dealLi).join('')}</ul>` : ''}`;
+                    const short = dealBody.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length < 120;
+                    const keepOut = (thin || short) && !x.tower;
+                    page({ urlPath: `/cat-bonds/${d.deal_id}/`, noindex: keepOut,
                         title: `${dn(d)} cat bond: ${[d.sponsor, amt(d.size, d.currency), d.trigger].filter(Boolean).join(', ')} · InsuranceWatcher`,
                         description: `${dn(d)}${d.sponsor ? ` sponsored by ${d.sponsor}` : ''}: ${[amt(d.size, d.currency), d.trigger && `${d.trigger.toLowerCase()} trigger`, (d.perils || []).join(', ').toLowerCase(), (d.regions || []).join(', ')].filter(Boolean).join(', ')}. Terms, structure and every report, linked to source.`,
-                        body: `<p><a href="/reinsurance/">← Reinsurance, cat bonds &amp; ILS</a></p><h1>${esc(dn(d))}</h1><table>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</table>${x.tower ? `<p>${esc(x.tower.summary)} <a href="/reinsurance/towers/${x.tower.slug}/">See the tower</a>.</p>` : ''}<h2>Reports</h2><ul>${reports}</ul>${x.same_sponsor.length ? `<h2>Other deals${d.sponsor ? ' for ' + esc(d.sponsor) : ''}</h2><ul>${x.same_sponsor.map(dealLi).join('')}</ul>` : ''}`,
+                        body: dealBody,
                         jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: dn(d), url: `${SITE}/cat-bonds/${d.deal_id}/`, dateModified: today,
                             isPartOf: { '@type': 'CollectionPage', name: 'Reinsurance, cat bonds & ILS', url: `${SITE}/reinsurance/` } } });
-                    if (!thin) urls.push({ loc: `/cat-bonds/${d.deal_id}/`, priority: '0.6', changefreq: 'monthly' });
+                    if (!keepOut) urls.push({ loc: `/cat-bonds/${d.deal_id}/`, priority: '0.6', changefreq: 'monthly' });
                 } catch (e) { console.warn(`prerender deal ${d0.deal_id}:`, e.message); }
             }
         }
@@ -510,7 +525,7 @@ async function main() {
             const big = new Set(pm.companies.map((c) => c.slug));
             const hirers = pm.top_hirers.map((h) => `<li>${big.has(h.slug) ? `<a href="/people-moves/${h.slug}/">${esc(h.company)}</a>` : esc(h.company)}<small>${h.n} appointments in the last 12 months</small></li>`).join('');
             const building = pm.building.length ? `<h2>Building teams</h2><ul>${pm.building.map((b) => `<li><b>${esc(b.company)}</b>: ${b.n} hires ${fmtDate(b.from)} to ${fmtDate(b.to)}${b.focus ? `, mostly ${esc(b.focus)}` : ''}</li>`).join('')}</ul>` : '';
-            page({ urlPath: '/people-moves/', title: 'Insurance people moves: appointments, CEO changes and who is hiring · InsuranceWatcher',
+            page({ urlPath: '/people-moves/', title: 'Insurance people moves: appointments and who is hiring · InsuranceWatcher',
                 description: `Every insurance, reinsurance and broking appointment, exit and retirement in the trade press: ${pm.tiles.moves90} moves in the last 90 days, ${pm.tiles.ceo90} CEO changes, the most active hirers and firms building teams.`,
                 body: `<h1>Insurance people moves</h1><p>Who is moving where across insurance, reinsurance and broking: one record per move, each linked to its reports. ${pm.tiles.moves90} moves in the last 90 days, including ${pm.tiles.ceo90} CEO changes.</p>${building}<h2>CEO watch</h2><ul>${pm.ceo_watch.slice(0, 10).map(moveLi).join('')}</ul><h2>Most active hirers</h2><ul>${hirers}</ul><h2>Latest moves</h2><ul>${pm.moves.slice(0, 60).map(moveLi).join('')}</ul><p><small>${esc(pm.method)}</small></p>`,
                 jsonld: dataset({ name: 'Insurance people moves tracker', url: `${SITE}/people-moves/`,
@@ -520,11 +535,11 @@ async function main() {
                 try {
                     const d = await getJSON(`people/company/${encodeURIComponent(c.slug)}`);
                     if (!d) continue;
-                    const thin = d.n < 5;
+                    const thin = d.n < 8;   // short lists stay out of Google until the company has more moves
                     page({ urlPath: `/people-moves/${c.slug}/`, title: `${d.company} people moves: hires, exits and appointments · InsuranceWatcher`,
                         description: `Who has joined and left ${d.company}: ${d.joined.length} appointments and ${d.left.length} exits reported since ${fmtDate(d.first)}, each linked to its source.`,
                         noindex: thin,
-                        body: `<p><a href="/people-moves/">← People moves tracker</a></p><h1>${esc(d.company)} people moves</h1><p>${d.joined.length} appointments and ${d.left.length} exits at ${esc(d.company)} reported since ${fmtDate(d.first)}; latest ${fmtDate(d.latest)}.</p><h2>Joined</h2><ul>${d.joined.map(moveLi).join('')}</ul>${d.left.length ? `<h2>Left</h2><ul>${d.left.map(moveLi).join('')}</ul>` : ''}<p><small>Built from the people headlines InsuranceWatcher collects.</small></p>`,
+                        body: `<p><a href="/people-moves/">← People moves tracker</a></p><h1>${esc(d.company)} people moves</h1><p>${d.joined.length} appointments and ${d.left.length} exits at ${esc(d.company)} reported since ${fmtDate(d.first)}; latest ${fmtDate(d.latest)}.</p>${(d.functions || []).filter((f) => f.label !== 'Not stated').length ? `<p>Where the headline states it, ${esc(d.company)} hired most often in ${d.functions.filter((f) => f.label !== 'Not stated').slice(0, 3).map((f) => `${esc(f.label.toLowerCase())} (${f.n})`).join(', ')}.</p>` : ''}<h2>Joined</h2><ul>${d.joined.map(moveLi).join('')}</ul>${d.left.length ? `<h2>Left</h2><ul>${d.left.map(moveLi).join('')}</ul>` : ''}<p><small>Built from the people headlines InsuranceWatcher collects.</small></p>`,
                         jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${d.company} people moves`, url: `${SITE}/people-moves/${c.slug}/`,
                             dateModified: today, about: { '@type': 'Organization', name: d.company },
                             isPartOf: { '@type': 'CollectionPage', name: 'Insurance people moves', url: `${SITE}/people-moves/` } } });

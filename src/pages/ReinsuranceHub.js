@@ -334,13 +334,18 @@ function DealPage({ id }) {
         <>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 2, alignItems: 'start' }}>
                 <Card sx={CARD}>
-                    <H2 sub="As stated in the reports and primary sources below. Blank fields were not published in sources we can use.">Terms</H2>
-                    {terms.map((r) => (
+                    <H2 sub="As stated in the reports and primary sources below">Terms</H2>
+                    {terms.filter((r) => r.value !== nd && r.value !== '–').map((r) => (
                         <Box key={r.label} sx={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: 1, py: 0.6, borderTop: '1px solid #eef2f4' }}>
                             <Typography variant="body2" color="text.secondary">{r.label}</Typography>
                             <Typography variant="body2" sx={{ color: r.value === nd ? 'text.disabled' : 'text.primary', fontWeight: r.value === nd ? 400 : 500 }}>{r.value}</Typography>
                         </Box>
                     ))}
+                    {terms.some((r) => r.value === nd) && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                            Not published in sources we can use: {terms.filter((r) => r.value === nd).map((r) => r.label.toLowerCase()).join(', ')}.
+                        </Typography>
+                    )}
                     {d.note && <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>{d.note}</Typography>}
                 </Card>
                 <Box sx={{ minWidth: 0 }}>
