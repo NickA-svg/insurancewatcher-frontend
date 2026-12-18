@@ -7,6 +7,8 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { linkProps, setPageMeta } from '../router';
 import "../assets/app.css"
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
+import { KpiTile } from '../components/CyberTop';
+import { SinceStrip, TileRow, usePreviousVisit } from '../components/Revisit';
 
 const API = process.env.REACT_APP_API_KEY;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
@@ -19,16 +21,6 @@ export const LINE_COLOR = {
 };
 export const TITLE = 'Large Loss Monitor: fires, explosions, ship casualties, crashes, verdicts and insolvencies · InsuranceWatcher';
 export const DESCRIPTION = 'Large non-catastrophe losses across insurance lines as they are reported: factory and refinery fires, ship casualties and attacks, aviation accidents, collapses, liability verdicts, D&O and professional indemnity settlements, and insolvencies, with the covers each tests.';
-
-function Tile({ value, label, sub, color }) {
-    return (
-        <Card sx={{ p: 2, flex: '1 1 160px', minWidth: 0 }}>
-            <Typography sx={{ fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.1, color }}>{value}</Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>{label}</Typography>
-            {sub && <Typography variant="caption" color="text.secondary" component="div">{sub}</Typography>}
-        </Card>
-    );
-}
 
 function Section({ title, help, children, id }) {
     return (
@@ -86,6 +78,7 @@ export default function LargeLossMonitor() {
     const [q, setQ] = React.useState('');
     const [place, setPlace] = React.useState('');
     const [showAll, setShowAll] = React.useState(false);
+    const prev = usePreviousVisit('largeloss');
 
     React.useEffect(() => {
         setPageMeta(TITLE, DESCRIPTION);
@@ -109,12 +102,24 @@ export default function LargeLossMonitor() {
             <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1.5 }}>
                 <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>Large Loss Monitor</Typography>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    When a factory burns, a ship runs aground or a jury returns a large verdict, insurance is what pays for the rebuild, the lost
-                    income and the claims that follow. This tracker follows large losses outside natural catastrophes as they are reported, across
-                    lines, with the covers each one typically tests. Every report links to its source.
+                    Fires, explosions, ship casualties, crashes, verdicts and insolvencies outside natural catastrophes, as they are reported,
+                    with the covers each one typically tests.
                 </Typography>
                 <UpdatedNote name="largeloss" />
             </Box>
+
+            <SinceStrip prev={prev} noun="large loss" plural="large losses"
+                items={d.events.map((e) => ({ key: e.id, date: e.first, label: e.title.length > 70 ? e.title.slice(0, 68) + '…' : e.title, href: e.link, external: !e.link.startsWith('/') }))} />
+            <TileRow>
+                <KpiTile value={d.tiles.week} label="Large losses this week" sub="Weekly, recent weeks" spark={(d.weekly || []).map((w) => w.n)} color="#8b1e1e" />
+                <KpiTile value={d.tiles.month} label="Last 30 days" sub="Across all lines" color="#8a4b0b" />
+                {lead && <KpiTile value={lead.n} label={`Most active: ${lead.label}`} sub="Last 30 days" color={LINE_COLOR[lead.line] || '#3b6fa8'} />}
+                <KpiTile value={d.events.filter((e) => e.developing && Date.now() - new Date(String(e.first).slice(0, 10) + 'T12:00:00').getTime() <= 7 * 864e5).length} label="Developing this week" sub="Reported by one outlet so far" color="#5b6b78" />
+            </TileRow>
+
+            <ThisWeek anchor="tracker" anchorLabel="Live tracker" keepOrder title="Most reported this week"
+                items={d.this_week.map((e) => ({ date: e.first, label: e.title, href: e.link, external: !e.link.startsWith('/'),
+                    meta: [e.line_label, e.region, `${e.sources} outlet${e.sources === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }))} />
 
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, bgcolor: '#f3faf9', borderColor: '#cfe9e6' }}>
                 <Typography variant="subtitle1" component="h2" sx={{ mb: 0.75 }}>What the data says</Typography>
@@ -122,16 +127,6 @@ export default function LargeLossMonitor() {
                     {d.insights.map((s) => <Typography component="li" variant="body2" key={s} sx={{ mb: 0.5 }}>{s}</Typography>)}
                 </Box>
             </Card>
-
-            <ThisWeek anchor="tracker" anchorLabel="Live tracker" keepOrder title="Most reported this week"
-                items={d.this_week.map((e) => ({ date: e.first, label: e.title, href: e.link, external: !e.link.startsWith('/'),
-                    meta: [e.line_label, e.region, `${e.sources} outlet${e.sources === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }))} />
-
-            <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
-                <Tile value={d.tiles.week} label="Large losses this week" sub="last 7 days" color="#8b1e1e" />
-                <Tile value={d.tiles.month} label="Last 30 days" sub="across all lines" color="#8a4b0b" />
-                {lead && <Tile value={lead.n} label="Most active line" sub={`${lead.label}, last 30 days`} color={LINE_COLOR[lead.line]} />}
-            </Stack>
 
             <Section id="tracker" title="Live tracker"
                 help="Large losses outside natural catastrophes, newest first. Several reports of one loss are grouped into one event; 'Developing' means only one outlet has reported it so far. Natural catastrophes are on the Cat Monitor.">
@@ -163,7 +158,8 @@ export default function LargeLossMonitor() {
             </Section>
 
             <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 3 }}>
-                How it works: candidate headlines are found in the GDELT Project's worldwide news files and in the insurance press the site
+                When a factory burns, a ship runs aground or a jury returns a large verdict, insurance pays for the rebuild, the lost income
+                and the claims that follow. How it works: candidate headlines are found in the GDELT Project's worldwide news files and in the insurance press the site
                 already follows, and an AI model checks each one is a fresh loss to an insurable commercial asset (a factory, ship, plant,
                 airliner) or a decided liability, D&O, professional indemnity or insolvency outcome, rather than a follow-up story. Cyber
                 incidents come from the <Link {...linkProps('/cyber-monitor/')}>Cyber Monitor</Link>. Reported since {fmtDate(d.since)}. Headlines

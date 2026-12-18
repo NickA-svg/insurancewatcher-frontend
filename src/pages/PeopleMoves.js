@@ -187,20 +187,28 @@ function Overview() {
                     <Feed data={data} prev={prev} companies={companies} />
                 </Box>
                 <Box sx={{ minWidth: 0 }}>
-                    {data.building.length > 0 && (
+                    {data.building && data.building.firms && (
                         <Card sx={{ ...SIDE, borderTop: '3px solid #f0a35b' }}>
-                            <H2 sub="Three or more hires within 60 days, last four months: often a new team or launch">Building teams</H2>
-                            {data.building.map((b) => (
+                            <H2 sub={`Hiring well above their own usual pace in the last ${data.building.window || 60} days, measured against their share of all reported hires`}>Building teams</H2>
+                            {data.building.firms.map((b) => (
                                 <Box key={b.slug} sx={{ py: 0.9, borderTop: '1px solid #eef2f4' }}>
-                                    <Stack direction="row" justifyContent="space-between" alignItems="baseline">
+                                    <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
                                         <CompanyLink name={b.company} slug={b.slug} companies={companies} />
-                                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#8a5300' }}>+{b.n}</Typography>
+                                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#8a5300', whiteSpace: 'nowrap' }}>{b.n} hires · about {b.expected < 1 ? '<1' : Math.round(b.expected)} usual</Typography>
                                     </Stack>
                                     <Typography variant="caption" color="text.secondary" component="div">
                                         {fmtDay(b.from)} to {fmtDay(b.to)}{b.focus ? ` · mostly ${b.focus}` : ''}: {b.people.map((p) => p.person).join(', ')}
                                     </Typography>
                                 </Box>
                             ))}
+                            {!data.building.firms.length && (
+                                <Typography variant="body2" color="text.secondary">
+                                    {data.building.baseline_days < 120 ? 'Needs a few more months of history before firms can be compared with their usual pace.' : 'No firm is hiring well above its usual pace right now.'}
+                                </Typography>
+                            )}
+                            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>
+                                Tested firm by firm against the previous {Math.round((data.building.baseline_days || 0) / 30)} months, allowing for {data.building.tested || 0} firms tested at once. Large firms that always hire a lot appear only when they hire far more than usual.
+                            </Typography>
                         </Card>
                     )}
                     <Card id="ceo-watch" sx={SIDE}>

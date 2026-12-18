@@ -7,6 +7,8 @@ import LinkIcon from '@mui/icons-material/Link';
 import EstimateChart from '../components/EstimateChart';
 import EventMap from '../components/EventMap';
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
+import { KpiTile } from '../components/CyberTop';
+import { SinceStrip, TileRow, usePreviousVisit, weeklyCounts } from '../components/Revisit';
 import { linkProps, setPageMeta } from '../router';
 import "../assets/app.css"
 
@@ -169,6 +171,30 @@ function EventRow({ e, open, onToggle }) {
     );
 }
 
+const usd = (v) => (v >= 1e9 ? `$${(v / 1e9).toFixed(v >= 1e10 ? 0 : 1)}bn` : `$${Math.round(v / 1e6)}m`);
+const daysAgo = (d) => (Date.now() - new Date(String(d).slice(0, 10) + 'T12:00:00').getTime()) / 864e5;
+
+// Since your last visit, then four headline numbers: new events, red alerts, events with loss estimates, the largest estimate.
+function CatTop({ events, prev }) {
+    const week = events.filter((e) => daysAgo(e.start_date) <= 7);
+    const red = events.filter((e) => e.alert === 'red' && daysAgo(e.start_date) <= 30);
+    const est = events.filter((e) => e.est_count > 0 && daysAgo(e.start_date) <= 90);
+    const big = events.filter((e) => e.est_high && (e.est_currency || 'USD') === 'USD' && daysAgo(e.start_date) <= 365)
+        .sort((a, b) => b.est_high - a.est_high)[0];
+    return (
+        <>
+            <SinceStrip prev={prev} noun="event" items={events.map((e) => ({ key: e.slug, date: e.start_date, label: e.label, href: `/cat-monitor/${e.slug}/` }))} />
+            <TileRow>
+                <KpiTile value={week.length} label="New events this week" sub="Weekly, last 12 weeks" spark={weeklyCounts(events.map((e) => e.start_date))} color="#c0392b" />
+                <KpiTile value={red.length} label="Red alerts" sub="Last 30 days (GDACS)" color="#8b1e1e" />
+                <KpiTile value={est.length} label="With loss estimates" sub="Events in the last 90 days" color="#24548a" />
+                {big ? <KpiTile value={usd(big.est_high)} label={big.label} sub="Largest insured-loss estimate, recent events" color="#1d6b40" href={`/cat-monitor/${big.slug}/`} />
+                    : <KpiTile value="–" label="Largest estimate" sub="None for recent events" color="#5b6b78" />}
+            </TileRow>
+        </>
+    );
+}
+
 function CatList() {
     const [open, setOpen] = React.useState(null);
     const [q, setQ] = React.useState("");
@@ -179,6 +205,8 @@ function CatList() {
     const [error, setError] = React.useState(false);
     const [usState, setUsState] = React.useState(null);
     const [period, setPeriod] = React.useState(365);
+    const [allEvents, setAllEvents] = React.useState(null);   // the unfiltered list, for the tiles and "since your last visit"
+    const prev = usePreviousVisit('cat');
     React.useEffect(() => { setUsState(null); }, [period, hazard, debounced, withEst]);
 
     React.useEffect(() => { const t = setTimeout(() => setDebounced(q), 300); return () => clearTimeout(t); }, [q]);
@@ -193,7 +221,11 @@ function CatList() {
         if (debounced) params.set("q", debounced);
         if (hazard) params.set("hazard", hazard);
         if (withEst) params.set("has_estimates", "true");
-        fetch(`${API}events?${params}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { if (!cancelled) setEvents(d); }).catch(() => !cancelled && setError(true));
+        fetch(`${API}events?${params}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
+            if (cancelled) return;
+            setEvents(d);
+            if (!debounced && !hazard && !withEst) setAllEvents(d);
+        }).catch(() => !cancelled && setError(true));
         return () => { cancelled = true; };
     }, [debounced, hazard, withEst]);
     // Expanding an event in the list is local state; each event's own URL renders a dedicated page (EventPage),
@@ -219,6 +251,7 @@ function CatList() {
                 <AttentionNote />
                 <UpdatedNote name="cat" />
             </Box>
+            {allEvents && <CatTop events={allEvents} prev={prev} />}
             {events !== null && !error && (
                 <ThisWeek title="New this week"
                     items={events.map((e) => ({ date: e.start_date, label: e.label, href: `/cat-monitor/${e.slug}/`,

@@ -6,6 +6,8 @@ import { setPageMeta } from '../router';
 import DOTrends from '../components/DOTrends';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
+import { KpiTile } from '../components/CyberTop';
+import { SinceStrip, TileRow, usePreviousVisit } from '../components/Revisit';
 import "../assets/app.css"
 
 const API = process.env.REACT_APP_API_KEY;
@@ -24,15 +26,6 @@ const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLoc
 const fmtShort = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '');
 const daysFrom = (d) => Math.round((new Date(String(d).slice(0, 10) + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5);
 const monthLabel = (m) => { if (!m) return ''; const [y, mo] = String(m).split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); };
-
-function Stat({ value, label }) {
-    return (
-        <Box sx={{ minWidth: 120 }}>
-            <Typography sx={{ fontSize: '1.6rem', fontWeight: 700, lineHeight: 1.1 }}>{value}</Typography>
-            <Typography variant="caption" color="text.secondary">{label}</Typography>
-        </Box>
-    );
-}
 
 function CaseRow({ c }) {
     const firms = (c.firms || '').split(', ').filter(Boolean);
@@ -82,6 +75,7 @@ export default function Litigation() {
     const [type, setType] = React.useState("");    // investigation type filter
     const [theme, setTheme] = React.useState("");  // theme filter
     const [group, setGroup] = React.useState("");  // sector group filter
+    const prev = usePreviousVisit('litigation');
     React.useEffect(() => { setType(""); setTheme(""); setGroup(""); }, [kind]);
 
     React.useEffect(() => {
@@ -124,6 +118,26 @@ export default function Litigation() {
                 </Typography>
                 <UpdatedNote name="litigation" />
             </Box>
+            {data && !debounced && (() => {
+                const k90 = data.kinds_90d || {};
+                const inv90 = (k90.investigation || 0) + (k90.merger || 0) + (k90.derivative || 0);
+                const soon = all.filter((c) => c.lead_deadline && daysFrom(c.lead_deadline) >= 0 && daysFrom(c.lead_deadline) <= 30).length;
+                const mon = {};
+                (data.monthly || []).filter((m) => kindsShown.includes(m.kind)).forEach((m) => { mon[m.month] = (mon[m.month] || 0) + Number(m.n); });
+                const spark = Object.keys(mon).sort().slice(-12).map((m) => mon[m]);
+                return (
+                    <>
+                        <SinceStrip prev={prev} noun={kind === 'sca' ? 'class action' : 'investigation'}
+                            items={all.map((c) => ({ key: c.case_key, date: c.first_seen, label: `${c.company || c.ticker}${c.ticker ? ` (${c.ticker})` : ''}`, href: c.latest_link, external: true }))} />
+                        <TileRow>
+                            <KpiTile value={last30} label={kind === 'sca' ? 'Class actions, last 30 days' : 'Investigations, last 30 days'} sub="By month, last 12 months" spark={spark} color="#24548a" />
+                            <KpiTile value={k90.sca || 0} label="Filed class actions" sub="Last 90 days" color="#8b1e1e" />
+                            <KpiTile value={inv90} label="Plaintiff-firm investigations" sub="Last 90 days, often precede a filing" color="#b4661f" />
+                            <KpiTile value={soon} label="Lead-plaintiff deadlines" sub="In the next 30 days" color="#5b3f99" href="#deadlines" />
+                        </TileRow>
+                    </>
+                );
+            })()}
             {data && !debounced && (
                 <ThisWeek title={`New this week: ${kind === 'sca' ? 'filed class actions' : 'investigations'}`} anchor="cases" anchorLabel="All cases"
                     items={all.map((c) => ({ date: c.first_seen, label: `${c.company || c.ticker}${c.ticker ? ` (${c.ticker})` : ''}`,
@@ -149,11 +163,7 @@ export default function Litigation() {
                     <>
                         <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
                             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{kindInfo[2]}.</Typography>
-                            <Stack direction="row" spacing={3} flexWrap="wrap" useFlexGap>
-                                <Stat value={last30} label="new in the last 30 days" />
-                                <Stat value={cases.length} label={debounced ? 'matching cases' : 'tracked'} />
-                                {kind === 'sca' && <Stat value={upcoming.length} label="open lead-plaintiff deadlines" />}
-                            </Stack>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{cases.length} {debounced ? 'matching cases' : 'cases tracked'}{kind === 'sca' && upcoming.length ? ` · ${upcoming.length} open lead-plaintiff deadlines` : ''}</Typography>
                             {(typeCounts.length > 1 || themeCounts.length > 0) && (
                                 <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: 1.75 }} aria-label="Filter cases">
                                     {typeCounts.length > 1 && typeCounts.map(([k, lab, n]) => (
@@ -220,7 +230,7 @@ export default function Litigation() {
                         {kind === 'sca' && !debounced && <ErrorBoundary fallback={null}><DOTrends /></ErrorBoundary>}
 
                         {kind === 'sca' && upcoming.length > 0 && !debounced && (
-                            <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
+                            <Card id="deadlines" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, scrollMarginTop: 80 }}>
                                 <Typography variant="subtitle1" sx={{ mb: 0.5 }}>Upcoming lead-plaintiff deadlines</Typography>
                                 {upcoming.slice(0, 6).map((c) => (
                                     <Typography key={c.case_key} variant="body2" sx={{ py: 0.3 }}>

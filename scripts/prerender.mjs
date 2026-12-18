@@ -524,7 +524,8 @@ async function main() {
             };
             const big = new Set(pm.companies.map((c) => c.slug));
             const hirers = pm.top_hirers.map((h) => `<li>${big.has(h.slug) ? `<a href="/people-moves/${h.slug}/">${esc(h.company)}</a>` : esc(h.company)}<small>${h.n} appointments in the last 12 months</small></li>`).join('');
-            const building = pm.building.length ? `<h2>Building teams</h2><ul>${pm.building.map((b) => `<li><b>${esc(b.company)}</b>: ${b.n} hires ${fmtDate(b.from)} to ${fmtDate(b.to)}${b.focus ? `, mostly ${esc(b.focus)}` : ''}</li>`).join('')}</ul>` : '';
+            const bf = (pm.building && pm.building.firms) || [];
+            const building = bf.length ? `<h2>Building teams</h2><p>Firms hiring well above their own usual pace in the last ${pm.building.window} days.</p><ul>${bf.map((b) => `<li><b>${esc(b.company)}</b>: ${b.n} hires against about ${Math.max(1, Math.round(b.expected))} usual, ${fmtDate(b.from)} to ${fmtDate(b.to)}${b.focus ? `, mostly ${esc(b.focus)}` : ''}</li>`).join('')}</ul>` : '';
             page({ urlPath: '/people-moves/', title: 'Insurance people moves: appointments and who is hiring · InsuranceWatcher',
                 description: `Every insurance, reinsurance and broking appointment, exit and retirement in the trade press: ${pm.tiles.moves90} moves in the last 90 days, ${pm.tiles.ceo90} CEO changes, the most active hirers and firms building teams.`,
                 body: `<h1>Insurance people moves</h1><p>Who is moving where across insurance, reinsurance and broking: one record per move, each linked to its reports. ${pm.tiles.moves90} moves in the last 90 days, including ${pm.tiles.ceo90} CEO changes.</p>${building}<h2>CEO watch</h2><ul>${pm.ceo_watch.slice(0, 10).map(moveLi).join('')}</ul><h2>Most active hirers</h2><ul>${hirers}</ul><h2>Latest moves</h2><ul>${pm.moves.slice(0, 60).map(moveLi).join('')}</ul><p><small>${esc(pm.method)}</small></p>`,

@@ -5,6 +5,8 @@ import { BarChart } from '@mui/x-charts/BarChart';
 import { linkProps, setPageMeta } from '../router';
 import "../assets/app.css"
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
+import { KpiTile } from '../components/CyberTop';
+import { SinceStrip, TileRow, usePreviousVisit } from '../components/Revisit';
 
 const API = process.env.REACT_APP_API_KEY;
 const BAR = '#3b6fa8';
@@ -245,6 +247,7 @@ function AllDeals({ labels, initialQ = '' }) {
 function Overview() {
     const [data, setData] = React.useState(null);
     const [error, setError] = React.useState(false);
+    const prev = usePreviousVisit('deals');
     React.useEffect(() => {
         setPageMeta('Insurance M&A tracker: broker, MGA and insurer deals · InsuranceWatcher',
             'Every insurance M&A deal we can find in the news: who is buying brokers, MGAs and insurers, the most active acquirers, deal prices where published, and whether the pace is changing.');
@@ -255,20 +258,30 @@ function Overview() {
     const l = data.last12;
     const top = data.top_acquirers;
     const maxTop = top.length ? top[0].deals : 1;
+    const week = (data.deals || []).filter((x) => Date.now() - new Date(String(x.first_seen).slice(0, 10) + 'T12:00:00').getTime() <= 7 * 864e5);
+    const yoy = data.pace && data.pace.yoy;
+    const quarters = ((data.pace && data.pace.series) || []).filter((q) => !q.partial).slice(-8).map((q) => q.deals);
     return (
         <>
+            <SinceStrip prev={prev} noun="deal"
+                items={(data.deals || []).map((x) => ({ key: x.deal_id, date: x.first_seen, label: `${x.acquirer} → ${x.target}`,
+                    href: x.acquirer_slug ? `/insurance-m-and-a/${x.acquirer_slug}/` : x.latest_link, external: !x.acquirer_slug }))} />
+            <TileRow>
+                <KpiTile value={week.length} label="Deals this week" sub="First reported, last 7 days" color="#3b6fa8" href="#latest-deals" />
+                <KpiTile value={l.deals} label="Deals, last 12 months" sub={`${l.buyers} buyers; by quarter`} spark={quarters} color="#24548a" />
+                <KpiTile value={(data.in_play || []).length} label="Deals in play" sub="Talks and sale processes" color="#b4661f" href="#in-play" />
+                {yoy && yoy.significant
+                    ? <KpiTile value={`${yoy.ratio < 1 ? '−' : '+'}${Math.round(Math.abs(1 - yoy.ratio) * 100)}%`} label="Pace vs a year earlier" sub={`${yoy.recent} vs ${yoy.earlier}`} color={yoy.ratio < 1 ? '#2f6f4f' : '#b45309'} />
+                    : <KpiTile value={l.with_price} label="With a published price" sub="Last 12 months" color="#5b6b78" />}
+            </TileRow>
             <ThisWeek title="Deals reported this week" anchor="latest-deals" anchorLabel="All deals"
                 items={(data.deals || []).map((x) => ({ date: x.first_seen, label: `${x.acquirer} → ${x.target}`,
                     href: x.acquirer_slug ? `/insurance-m-and-a/${x.acquirer_slug}/` : x.latest_link, external: !x.acquirer_slug,
                     meta: [x.segment, x.country, x.status && x.status !== 'announced' ? x.status : null].filter(Boolean).join(' · ') }))} />
             <InPlay items={data.in_play} />
             <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
-                <Stack direction="row" spacing={3} flexWrap="wrap" useFlexGap>
-                    <Stat value={l.deals} label="deals in the last 12 months" />
-                    <Stat value={l.buyers} label="different buyers" />
-                    <Stat value={l.with_price} label="with a published price" />
-                    <Stat value={data.total_deals.toLocaleString()} label={`tracked since ${new Date(data.tracking_since).getFullYear()}`} />
-                </Stack>
+                <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>The pace of dealmaking</Typography>
+                <Typography variant="caption" color="text.secondary" component="div">{data.total_deals.toLocaleString()} deals tracked since {new Date(data.tracking_since).getFullYear()}; {l.with_price} in the last 12 months with a published price</Typography>
                 <Pace pace={data.pace} />
             </Card>
 
