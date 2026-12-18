@@ -16,6 +16,8 @@ function App() {
         page = <Page k="info" page={info} />;
     } else if (k === 'deals') {
         page = <Page k="deals" slug={path.split('/')[2] || null} />;
+    } else if (k === 'ils') {
+        page = <Page k="ils" path={path} />;
     } else if (k === 'people') {
         page = <Page k="people" slug={path.split('/')[2] || null} />;
     } else if (k === 'cat') {

@@ -23,6 +23,7 @@ const DATA = [
     // Bar labels are the page titles, shortened only where the bar has no room for the whole title
     { to: '/market-performance/', label: 'Market performance', long: 'Market performance' },
     { to: '/securities-class-actions/', label: 'Class action tracker', long: 'Securities class action tracker' },
+    { to: '/reinsurance/', label: 'Cat bonds & ILS', long: 'Reinsurance, cat bonds & ILS' },
     { to: '/insurance-m-and-a/', label: 'M&A tracker', long: 'Insurance M&A tracker' },
     { to: '/people-moves/', label: 'People moves', long: 'Insurance people moves' },
 ];

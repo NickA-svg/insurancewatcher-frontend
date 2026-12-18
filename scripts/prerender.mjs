@@ -81,7 +81,7 @@ body{margin:0;background:#f4f6f8}
 @media (max-width:600px){.pre h1{font-size:24px}.pre-main{padding-top:18px}}
 </style>`;
 const MARK = `<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f1f2b"/><path d="M7 32 Q32 8 57 32 Q32 56 7 32 Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#13303f" stroke="#3dd2cc" stroke-width="2.6"/><circle cx="32" cy="32" r="2.6" fill="#3dd2cc"/><circle cx="35.6" cy="26" r="1.9" fill="#f0a35b"/></svg>`;
-const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/large-loss-monitor/', 'Large Loss'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Market performance'], ['/securities-class-actions/', 'Class action tracker'], ['/insurance-m-and-a/', 'M&A tracker'], ['/people-moves/', 'People moves']];
+const SECTIONS = [['/', 'News'], ['/cat-monitor/', 'Cat Monitor'], ['/cyber-monitor/', 'Cyber'], ['/large-loss-monitor/', 'Large Loss'], ['/contingency-monitor/', 'Contingency'], ['/market-performance/', 'Market performance'], ['/securities-class-actions/', 'Class action tracker'], ['/insurance-m-and-a/', 'M&A tracker'], ['/people-moves/', 'People moves'], ['/reinsurance/', 'Cat bonds & ILS']];
 const header = (urlPath) => {
     const on = (href) => (href === '/' ? !SECTIONS.slice(1).some(([h]) => urlPath.startsWith(h)) : urlPath.startsWith(href));
     return `<header class="pre-top"><div class="pre-top-in"><a class="pre-brand" href="/">${MARK}<span><b>Insurance<span>Watcher</span></b><small>Market intelligence</small></span></a>
@@ -89,7 +89,7 @@ const header = (urlPath) => {
 };
 const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&amp;utm_medium=site'; // HTML-escaped: used in an href
 const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in"><p style="margin:0 0 10px;font-size:14px;color:#14212b"><b>InsuranceWatcher Weekly:</b> the re/insurance week in five minutes, free every Sunday. <a href="${NEWSLETTER}" style="color:#0b7f7a;font-weight:700">Subscribe →</a></p>InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; energy data from the US EIA, BSEE and BLS. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
-<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/large-loss-monitor/">Large Loss Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/marine-monitor/">Marine &amp; war risk</a><a href="/energy-monitor/">Energy insurance market</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/people-moves/">People moves</a><a href="/week/">Week in review</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
+<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/large-loss-monitor/">Large Loss Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/marine-monitor/">Marine &amp; war risk</a><a href="/energy-monitor/">Energy insurance market</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/people-moves/">People moves</a><a href="/reinsurance/">Cat bonds &amp; ILS</a><a href="/week/">Week in review</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
 
 // schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
 // dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
@@ -146,9 +146,13 @@ async function main() {
     for (const info of Object.values(INFO_PAGES)) {
         page({ urlPath: info.path, title: info.title, description: info.description,
             body: `<h1>${esc(info.h1)}</h1>${info.sections.map((sec) => `${sec.h ? `<h2>${esc(sec.h)}</h2>` : ''}${sec.p.map((x) => `<p>${rich(x)}</p>`).join('')}`).join('')}`,
-            jsonld: { '@context': 'https://schema.org', '@type': info.path === '/about/' ? 'AboutPage' : info.path === '/contact/' ? 'ContactPage' : 'WebPage',
-                name: info.h1, url: `${SITE}${info.path}` } });
-        urls.push({ loc: info.path, priority: '0.3', changefreq: 'monthly' });
+            jsonld: info.guide
+                ? { '@context': 'https://schema.org', '@type': 'Article', headline: info.h1, description: info.description, url: `${SITE}${info.path}`,
+                    publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE }, author: { '@type': 'Organization', name: 'InsuranceWatcher' },
+                    isPartOf: { '@type': 'CollectionPage', name: 'Reinsurance & ILS hub', url: `${SITE}/reinsurance/` } }
+                : { '@context': 'https://schema.org', '@type': info.path === '/about/' ? 'AboutPage' : info.path === '/contact/' ? 'ContactPage' : 'WebPage',
+                    name: info.h1, url: `${SITE}${info.path}` } });
+        urls.push({ loc: info.path, priority: info.guide ? '0.7' : '0.3', changefreq: 'monthly' });
     }
     // The weekly roundups: one article per Friday, and the index of them
     for (const w of [WEEK_INDEX, ...WEEKS]) {
@@ -209,7 +213,7 @@ async function main() {
                 }
             } catch { /* brief optional */ }
             page({ urlPath: `/news/${slug(t)}/`, title: newsTitle(t, week), description: newsDescription(t, week),
-                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(LINE_INTROS[t] || `${t} headlines, the themes rising this week, rate momentum and the events moving the market.`)}</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${t === 'People' ? '<p><a href="/people-moves/"><b>People moves tracker →</b></a> every appointment and exit as one record, CEO changes, who is hiring and the firms building teams.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
+                body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(LINE_INTROS[t] || `${t} headlines, the themes rising this week, rate momentum and the events moving the market.`)}</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${t === 'Reinsurance' ? '<p><a href="/reinsurance/"><b>Cat bond &amp; ILS tracker →</b></a> every cat bond as one record, reinsurance towers from sponsors\' own figures and which bonds sit near live catastrophes.</p>' : ''}${t === 'People' ? '<p><a href="/people-moves/"><b>People moves tracker →</b></a> every appointment and exit as one record, CEO changes, who is hiring and the firms building teams.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
                 jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: newsLabel(t), url: `${SITE}/news/${slug(t)}/` } });
             urls.push({ loc: `/news/${slug(t)}/`, priority: '0.8', changefreq: 'hourly' });
         } catch (e) { console.warn(`prerender ${t}:`, e.message); }
@@ -443,6 +447,57 @@ async function main() {
             } catch (e) { console.warn(`prerender buyer ${b.slug}:`, e.message); }
         }
     } catch (e) { console.warn('prerender deals:', e.message); }
+
+    // Reinsurance, cat bonds & ILS: the hub, one page per deal and one per tower
+    try {
+        const il = await getJSON('ils');
+        if (il) {
+            const SYMB = { USD: '$', EUR: '€', GBP: '£', CAD: 'C$', JPY: '¥' };
+            const amt = (v, c) => (v == null ? '' : `${SYMB[c] || ''}${v >= 1e9 ? (v / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'bn' : Math.round(v / 1e6) + 'm'}`);
+            const dn = (d) => `${d.name}${d.series ? ' ' + d.series : ''}`;
+            const dealLi = (d) => `<li><a href="/cat-bonds/${d.deal_id}/">${esc(dn(d))}</a>${d.sponsor ? ` · ${esc(d.sponsor)}` : ''}${d.size ? ` · ${amt(d.size, d.currency)}` : ''}${d.trigger ? ` · ${esc(d.trigger)}` : ''}<small>${fmtDate(d.first_seen)}${(d.perils || []).length ? ' · ' + esc(d.perils.join(', ')) : ''}${(d.regions || []).length ? ' · ' + esc(d.regions.join(', ')) : ''}</small></li>`;
+            const t = il.tiles;
+            const towersLi = il.towers.map((x) => `<li><a href="/reinsurance/towers/${x.slug}/">${esc(x.title)}</a><small>${esc(x.period)}</small></li>`).join('');
+            const guides = Object.values(INFO_PAGES).filter((g) => g.guide).map((g) => `<li><a href="${g.path}">${esc(g.h1)}</a></li>`).join('');
+            const live = il.at_risk.length ? `<h2>Live event watch</h2><ul>${il.at_risk.map((a) => `<li>${esc(a.event.label)}: ${a.deals.map((d) => `<a href="/cat-bonds/${d.deal_id}/">${esc(d.name)}</a>`).join(', ')}</li>`).join('')}</ul>` : '';
+            page({ urlPath: '/reinsurance/', title: 'Cat bond tracker, reinsurance towers & ILS market · InsuranceWatcher',
+                description: `Every cat bond and ILS deal we track (${t.ytd_deals} in ${t.year} so far), reinsurance towers drawn from sponsors' own figures, which bonds sit near live catastrophes, plus sidecars, retro, parametric and renewal pricing.`,
+                body: `<h1>Reinsurance, cat bonds &amp; ILS</h1><p>${t.ytd_deals} catastrophe bonds tracked in ${t.year}${t.ytd_usd ? `, ${amt(t.ytd_usd, 'USD')} in US dollar deals` : ''}, one record per deal, each linked to its reports.</p>${live}<h2>Reinsurance towers</h2><ul>${towersLi}</ul><h2>Latest deals</h2><ul>${il.deals.slice(0, 60).map(dealLi).join('')}</ul><h2>Guides</h2><ul>${guides}</ul><p><small>${esc(il.method)}</small></p>`,
+                jsonld: dataset({ name: 'Catastrophe bond and ILS deal tracker', url: `${SITE}/reinsurance/`,
+                    description: 'Catastrophe bonds, sidecars and other insurance-linked securities compiled from news reports and sponsors\' announcements, one record per deal, linked to sources.' }) });
+            urls.push({ loc: '/reinsurance/', priority: '0.9', changefreq: 'daily' });
+            for (const x of il.towers) {
+                try {
+                    const tw = (await getJSON(`ils/tower/${encodeURIComponent(x.slug)}`)).tower;
+                    const fm = (v) => (v >= 1000 ? `$${(v / 1000).toFixed(2).replace(/\.?0+$/, '')}bn` : `$${v}m`);
+                    const rows = [...tw.layers].reverse().map((l) => `<tr><td>${esc(l.label)}</td><td>${tw.unit === 'usd_m' ? `${l.derived ? '≈ ' : ''}${fm(Math.round((l.to - l.from) * 10) / 10)} xs ${fm(l.from)}` : `${l.attach_p}% to ${l.exhaust_p}% a year`}</td><td>${esc(l.note || '')}</td></tr>`).join('');
+                    page({ urlPath: `/reinsurance/towers/${x.slug}/`, title: `${tw.title} · InsuranceWatcher`, description: tw.summary,
+                        body: `<p><a href="/reinsurance/">← Reinsurance, cat bonds &amp; ILS</a></p><h1>${esc(tw.title)}</h1><p>${esc(tw.summary)}</p><p>${esc(tw.basis)} · ${esc(tw.period)}</p><table><tr><th>Layer</th><th>Limit and attachment</th><th>Note</th></tr>${rows}</table><h2>Sources</h2><ol>${tw.sources.map((s2) => `<li><a href="${esc(s2.url)}" rel="noopener">${esc(s2.title)}</a></li>`).join('')}</ol>`,
+                        jsonld: { '@context': 'https://schema.org', '@type': 'Article', headline: tw.title, description: tw.summary, url: `${SITE}/reinsurance/towers/${x.slug}/`,
+                            publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE } } });
+                    urls.push({ loc: `/reinsurance/towers/${x.slug}/`, priority: '0.7', changefreq: 'monthly' });
+                } catch (e) { console.warn(`prerender tower ${x.slug}:`, e.message); }
+            }
+            for (const d0 of il.deals.slice(0, 400)) {
+                try {
+                    const x = await getJSON(`ils/deal/${encodeURIComponent(d0.deal_id)}`);
+                    const d = x.deal;
+                    const facts = [['Sponsor', d.sponsor], ['Size', amt(d.size, d.currency)], ['Trigger', d.trigger], ['Cover', d.basis], ['Perils', (d.perils || []).join(', ')],
+                        ['Territory', (d.regions || []).join(', ')], ['Term', d.term_years ? `${d.term_years} years` : ''], ['Structurers', (d.structurers || []).join(', ')]].filter((r) => r[1]);
+                    const reports = [...(d.articles || []).map((a) => `<li><a href="${esc(a.link)}" rel="noopener">${esc(a.title)}</a><small>${fmtDate(a.published)} · ${esc(a.source)}</small></li>`),
+                        ...(d.curated_sources || []).map((s2) => `<li><a href="${esc(s2.url)}" rel="noopener">${esc(s2.title)}</a></li>`)].join('');
+                    const thin = facts.length < 3 && !x.tower;
+                    page({ urlPath: `/cat-bonds/${d.deal_id}/`, noindex: thin,
+                        title: `${dn(d)} cat bond: ${[d.sponsor, amt(d.size, d.currency), d.trigger].filter(Boolean).join(', ')} · InsuranceWatcher`,
+                        description: `${dn(d)}${d.sponsor ? ` sponsored by ${d.sponsor}` : ''}: ${[amt(d.size, d.currency), d.trigger && `${d.trigger.toLowerCase()} trigger`, (d.perils || []).join(', ').toLowerCase(), (d.regions || []).join(', ')].filter(Boolean).join(', ')}. Terms, structure and every report, linked to source.`,
+                        body: `<p><a href="/reinsurance/">← Reinsurance, cat bonds &amp; ILS</a></p><h1>${esc(dn(d))}</h1><table>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</table>${x.tower ? `<p>${esc(x.tower.summary)} <a href="/reinsurance/towers/${x.tower.slug}/">See the tower</a>.</p>` : ''}<h2>Reports</h2><ul>${reports}</ul>${x.same_sponsor.length ? `<h2>Other deals${d.sponsor ? ' for ' + esc(d.sponsor) : ''}</h2><ul>${x.same_sponsor.map(dealLi).join('')}</ul>` : ''}`,
+                        jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: dn(d), url: `${SITE}/cat-bonds/${d.deal_id}/`, dateModified: today,
+                            isPartOf: { '@type': 'CollectionPage', name: 'Reinsurance, cat bonds & ILS', url: `${SITE}/reinsurance/` } } });
+                    if (!thin) urls.push({ loc: `/cat-bonds/${d.deal_id}/`, priority: '0.6', changefreq: 'monthly' });
+                } catch (e) { console.warn(`prerender deal ${d0.deal_id}:`, e.message); }
+            }
+        }
+    } catch (e) { console.warn('prerender ils:', e.message); }
 
     // People moves tracker, and one page per company with three or more moves
     try {

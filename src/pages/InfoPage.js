@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Box, Container, Link, Typography } from '@mui/material';
 import { setPageMeta } from '../router';
+import { INFO_PAGES } from '../infoPages';
 
 // '[text](url)' -> link; everything else is plain text
 const rich = (s) => s.split(/(\[[^\]]+\]\([^)]+\))/g).map((part, i) => {
@@ -14,6 +15,7 @@ export default function InfoPage({ page }) {
     useEffect(() => { setPageMeta(page.title, page.description); }, [page]);
     return (
         <Container maxWidth="md" sx={{ py: { xs: 3, sm: 5 } }}>
+            {page.guide && <Link href="/reinsurance/" underline="hover" color="text.secondary" sx={{ fontSize: 14 }}>← Reinsurance, cat bonds & ILS</Link>}
             <Typography variant="h4" component="h1" sx={{ fontWeight: 800, mb: 2 }}>{page.h1}</Typography>
             {page.sections.map((s, i) => (
                 <Box key={i} sx={{ mb: 2.5 }}>
@@ -30,6 +32,14 @@ export default function InfoPage({ page }) {
                     )}
                 </Box>
             ))}
+            {page.guide && (
+                <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid #e3e8ec' }}>
+                    <Typography variant="subtitle2" sx={{ mb: 0.5 }}>More guides</Typography>
+                    {Object.values(INFO_PAGES).filter((g) => g.guide && g.path !== page.path).map((g) => (
+                        <Typography key={g.path} variant="body2" sx={{ py: 0.25 }}><Link href={g.path}>{g.h1}</Link></Typography>
+                    ))}
+                </Box>
+            )}
         </Container>
     );
 }

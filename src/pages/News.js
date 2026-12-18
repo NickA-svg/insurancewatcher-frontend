@@ -77,6 +77,38 @@ function LatestSuits() {
     );
 }
 
+// On the Reinsurance news page, the latest cat bonds and a way into the ILS hub.
+function LatestBonds() {
+    const [d, setD] = React.useState(null);
+    React.useEffect(() => {
+        let cancelled = false;
+        fetch(process.env.REACT_APP_API_KEY.concat("ils"))
+            .then((r) => (r.ok ? r.json() : Promise.reject()))
+            .then((x) => { if (!cancelled) setD(x); })
+            .catch(() => {});
+        return () => { cancelled = true; };
+    }, []);
+    if (!d || !d.deals.length) return null;
+    const sym = { USD: '$', EUR: '€', GBP: '£', CAD: 'C$' };
+    return (
+        <Card sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
+            <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1} sx={{ mb: 0.5 }}>
+                <Typography variant="subtitle1">Latest cat bonds</Typography>
+                <Link {...linkProps('/reinsurance/')} underline="hover" sx={{ flexShrink: 0, fontSize: 14 }}>Cat bond tracker →</Link>
+            </Stack>
+            {d.deals.slice(0, 5).map((x) => (
+                <Typography key={x.deal_id} variant="body2" sx={{ py: 0.3 }}>
+                    <Link {...linkProps(`/cat-bonds/${x.deal_id}/`)} underline="hover" color="inherit" sx={{ fontWeight: 700 }}>{x.name}{x.series ? ` ${x.series}` : ''}</Link>
+                    {x.sponsor ? ` · ${x.sponsor}` : ''}{x.size ? ` · ${sym[x.currency] || ''}${Math.round(x.size / 1e6)}m` : ''}{x.trigger ? ` · ${x.trigger}` : ''}
+                </Typography>
+            ))}
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+                {d.tiles.ytd_deals} cat bonds tracked in {d.tiles.year}, reinsurance towers from sponsors' own figures and which bonds sit near live catastrophes.
+            </Typography>
+        </Card>
+    );
+}
+
 // On the People news page, the latest moves (one line per move) and a way into the tracker.
 function LatestMoves() {
     const [d, setD] = React.useState(null);
@@ -209,6 +241,7 @@ export default function Home({ tag = "All" }) {
         <>
             {tag === "M&A" && !searching && <LatestDeals />}
             {tag === "People" && !searching && <LatestMoves />}
+            {tag === "Reinsurance" && !searching && <LatestBonds />}
             {tag !== "All" && !searching && <WeeklyBrief tag={tag} setsMeta onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
             <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
             {MAP_TAGS.includes(tag) && <RecentCatMap />}
