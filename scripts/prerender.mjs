@@ -244,7 +244,7 @@ async function main() {
         const dated = (x) => (/\b(19|20)\d\d\b/.test(x.label) ? x.label : `${x.label} (${monYr(x.start_date)})`);
         const titleCount = {};
         for (const x of significant) titleCount[dated(x)] = (titleCount[dated(x)] || 0) + 1;
-        const full = (x) => `${x.label} (${fmtDate(x.start_date)})`;
+        const full = (x) => (/\(.*\d{4}\)$/.test(x.label) ? x.label : `${x.label} (${fmtDate(x.start_date)})`);
         const fullSeen = {}, titleOf = {};
         for (const x of significant) {   // two events on the same day (an aftershock, say) are numbered in feed order
             const t = titleCount[dated(x)] > 1 ? full(x) : dated(x);
@@ -265,7 +265,7 @@ async function main() {
                 const latest = same.filter((x) => x.high >= 0.25 * topHigh);
                 const lo = latest.length ? Math.min(...latest.map((x) => x.low)) : 0, hi = latest.length ? Math.max(...latest.map((x) => x.high)) : 0;
                 const rng = latest.length ? `${sym(cur)}${bn(lo)}${hi > lo ? `–${bn(hi)}` : ""}bn` : null;
-                const desc = `${d.label} (${fmtDate(d.start_date)})${rng ? `: industry insured loss estimates ${rng}` : ''}. How estimates developed, and the market headlines that followed.`;
+                const desc = `${/\(.*\d{4}\)$/.test(d.label) ? d.label : `${d.label} (${fmtDate(d.start_date)})`}${rng ? `: industry insured loss estimates ${rng}` : ''}. How estimates developed, and the market headlines that followed.`;
                 const table = est.length ? `<h2>Industry insured loss estimates</h2><table><tr><th>Date</th><th>Estimate</th><th>Source</th></tr>${est.map((x) => `<tr><td>${fmtDate(x.published)}</td><td>${sym(x.currency)}${bn(x.low)}${x.high > x.low ? '–' + bn(x.high) : ''}bn</td><td><a href="${esc(x.link)}" rel="noopener">${esc(x.estimator || host(x.link))}</a></td></tr>`).join('')}</table>` : '';
                 const kind = HAZ_NAME[d.hazard] || 'natural catastrophe';
                 const intro = `A ${kind} from ${fmtDate(d.start_date)}${d.countries ? `, affecting ${d.countries}` : ''}${d.alert ? ` (${d.alert} alert from ${String(d.source_url || '').includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.${d.severity ? ` Severity: ${d.severity}.` : ''}${rng ? ` Latest industry insured loss estimates: ${rng}.` : ' No industry insured loss estimates have been published yet.'}`;
