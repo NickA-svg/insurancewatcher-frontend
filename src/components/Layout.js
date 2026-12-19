@@ -54,6 +54,7 @@ const Layout = ({ children, path }) => {
                         <a {...linkProps('/people-moves/')}>People moves</a>
                         <a {...linkProps('/week/')}>Week in review</a>
                         <a {...linkProps('/about/')}>About</a>
+                        <a {...linkProps('/methodology/')}>How we count</a>
                         <a {...linkProps('/contact/')}>Contact us</a>
                         <a {...linkProps('/privacy/')}>Privacy policy</a>
                     </nav>

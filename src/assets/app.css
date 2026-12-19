@@ -1,3 +1,6 @@
+.page-wide { max-width: 1240px !important; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+.home-rail { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 8px; }
 .page {
     max-width: 920px;
     margin: 0 auto;

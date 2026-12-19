@@ -12,11 +12,9 @@ export const INFO_PAGES = {
         sections: [
             { p: ['InsuranceWatcher is a free, independent site for people who work in and around re/insurance. It brings the market\'s news together by line of business and turns public data into monitors that show what is happening and why it matters for insurers: catastrophes and loss estimates, cyber exposure, war risk at sea, energy, cancelled live events, securities class actions, insurance M&A and company results.'] },
             { h: 'What you will find here', p: [
-                '[Cat Monitor](/cat-monitor/): catastrophe events worldwide, the industry insured-loss estimates published for them and how the market covered them.',
-                '[Cyber Monitor](/cyber-monitor/): exploited software flaws grouped by how far one flaw could spread across a portfolio, cyber incidents disclosed to the SEC and named cyber events.',
-                '[Marine War Monitor](/marine-monitor/), [Energy Monitor](/energy-monitor/) and [Contingency Monitor](/contingency-monitor/): shipping attacks and Listed Areas, energy prices and offshore incidents, and live events called off around the world.',
-                '[Securities class actions](/securities-class-actions/), [Insurance M&A tracker](/insurance-m-and-a/) and [Market performance](/market-performance/): D&O litigation, who is buying brokers and insurers, and reported results.',
-                'News pages for each line of business, from Property and Casualty to Cyber, Marine and Reinsurance, each with a weekly briefing of what is rising in coverage.'] },
+                'Live monitors: [Cat Monitor](/cat-monitor/) for catastrophes and the industry insured-loss estimates published for them, [Large Loss Monitor](/large-loss-monitor/) for fires, ship casualties, crashes, verdicts and insolvencies, [Cyber Monitor](/cyber-monitor/) for exploited software flaws and disclosed incidents, and [Contingency Monitor](/contingency-monitor/) for live events called off around the world.',
+                'Trackers: [Cat bonds & ILS](/reinsurance/) with reinsurance towers drawn from sponsors\' own figures, [People moves](/people-moves/), the [Insurance M&A tracker](/insurance-m-and-a/), [Securities class actions](/securities-class-actions/) and [Market performance](/market-performance/).',
+                'News pages for each line of business, a [weekly roundup](/week/) and InsuranceWatcher Weekly by email every Sunday. How every figure is built is set out in [How we count](/methodology/).'] },
             { h: 'Where the data comes from', p: [
                 'Headlines come from publishers\' public RSS feeds and always link to the original article; the headline and the article belong to the publisher. Event and market data come from public sources, including GDACS and USGS, CISA and the SEC, the US Energy Information Administration and BSEE, the GDELT Project, and BBC News and BBC Sport feeds, each credited where it is used.',
                 'Where a page states a trend, it says how it was measured, and statistical claims carry their confidence interval and p-value. Counts reflect the sources read, which are listed on each page. InsuranceWatcher\'s own compiled data is licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).'] },
@@ -25,6 +23,39 @@ export const INFO_PAGES = {
                 `If something is wrong, missing or credited incorrectly, email [${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}) and it will be corrected. Publishers who would rather their headlines were not listed can ask for them to be removed.`] },
             { h: 'Stay in touch', p: [
                 'InsuranceWatcher Weekly, a free email every Sunday, sums up the re/insurance week in five minutes: [subscribe here](https://insurancewatcher.beehiiv.com/subscribe). See also our [privacy policy](/privacy/) and [contact page](/contact/).'] },
+        ],
+    },
+    methodology: {
+        path: '/methodology/',
+        title: 'How we count: sources, dates and methods behind InsuranceWatcher',
+        description: 'Where every InsuranceWatcher figure comes from, how each monitor and tracker is built, how dates are shown, where AI is used and how to report a correction.',
+        h1: 'How we count',
+        sections: [
+            { p: ['Every figure on InsuranceWatcher comes from a public source and links back to it. This page sets out where each number comes from, how it is built and how often it changes, so you can judge it for yourself.'] },
+            { h: 'Dates', p: [
+                'Every figure carries the date it refers to. Where two dates differ, both are shown: when something happened, and when we last learned something new about it. A loss estimate published this week for a July earthquake shows the July event date and this week\'s update, so an old event is never read as a new one.',
+                'Counts state their window ("in the last 30 days") and each page shows when it was last refreshed, in UK time. Most pages refresh hourly.'] },
+            { h: 'News', p: [
+                'Headlines and short summaries come from publishers\' public RSS feeds. Each links to the original article, which belongs to its publisher. Headlines are tagged by line of business automatically. Artemis content is not shown anywhere on the site and is not used for loss estimates or cat bond records, as its feed asks.'] },
+            { h: 'Live monitors', p: [
+                '[Cat Monitor](/cat-monitor/): events come from the GDACS and USGS feeds, and from market headlines when several outlets report the same event. Industry insured-loss estimates are read from trade-press headlines and kept only when a named estimator is given; each estimate links to its source. The range shown uses the most recent estimates in one currency.',
+                '[Large Loss Monitor](/large-loss-monitor/): candidate losses come from worldwide news (the GDELT Project) and the trade press, screened for insurance relevance.',
+                '[Cyber Monitor](/cyber-monitor/): exploited vulnerabilities from CISA\'s Known Exploited Vulnerabilities catalogue, incidents disclosed to the SEC, and named cyber events from headlines.',
+                '[Contingency Monitor](/contingency-monitor/): live events called off or postponed, from BBC News and BBC Sport feeds and other headlines.'] },
+            { h: 'Trackers', p: [
+                '[People moves](/people-moves/): one record per appointment, exit or retirement reported in the trade press, plus officer changes US-listed insurers file with the SEC (Form 8-K, Item 5.02). A firm is flagged as building a team only when its share of hires over the last 60 days is significantly above its usual share (one-sided binomial test, Benjamini-Hochberg false discovery rate of 10%) and it made at least three hires, at least twice the expected number.',
+                '[Insurance M&A tracker](/insurance-m-and-a/): deals reported in the trade press, one record per deal with every report grouped under it.',
+                '[Cat bonds & ILS](/reinsurance/): deals as reported in the trade press, one record per deal. Reinsurance towers are drawn from the sponsor\'s own published figures, such as SEC filings and official reports; layers we work out from those figures are marked as derived.',
+                '[Securities class actions](/securities-class-actions/): cases from public law-firm announcements, with lead-plaintiff deadlines as stated in them.',
+                '[Market performance](/market-performance/): company results as reported in company reports and SEC filings.'] },
+            { h: 'Market cycle', p: [
+                'News tone is a sentiment score of market headlines, from -1 (negative) to +1 (positive). Tone is not pricing: \'rates fall 6%\' can read as good news, so rate direction is tracked separately from headlines that quote a rate change. Inflation and interest rates come from FRED (Federal Reserve Bank of St. Louis) and the Bank of England.'] },
+            { h: 'Where AI is used', p: [
+                'Anthropic\'s Claude reads candidate headlines to pull out loss estimates (amount, currency, estimator and event) and to screen large-loss candidates. Rules check its output: an estimate is attached only to an event that had started by the date it was published. Nothing is written by AI as news.'] },
+            { h: 'Statistics', p: [
+                'Where a page states a trend or a difference, it says how it was measured, and statistical claims carry their test, confidence interval or p-value.'] },
+            { h: 'Corrections', p: [
+                `If a figure is wrong, missing or credited incorrectly, email [${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}) and it will be corrected. InsuranceWatcher's own compiled data is licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Nothing on the site is financial, legal or insurance advice.`] },
         ],
     },
     privacy: {

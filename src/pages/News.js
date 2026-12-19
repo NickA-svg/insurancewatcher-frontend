@@ -12,6 +12,7 @@ import EventMap from '../components/EventMap';
 import { linkProps, navigate, setPageMeta, tagSlug } from '../router';
 import WeeklyBrief from '../components/WeeklyBrief';
 import AtAGlance from '../components/AtAGlance';
+import SubscribeForm from '../components/SubscribeForm';
 import { newsDescription, newsLabel, newsTitle } from '../newsLabels';
 import "../assets/app.css"
 
@@ -229,29 +230,51 @@ export default function Home({ tag = "All" }) {
 
     const articles = data ? data.pages.flatMap((p) => p.results) : [];
     const searching = searchQuery !== "All";
-    // On phones the market context (cycle, weekly brief, map) waits until after the first few headlines, so the page
-    // opens on the news its title promises; on larger screens it leads as before
-    const isPhone = useMediaQuery('(max-width:599px)');
+    // Headlines come first at every width. On wide screens (1100px+) the page is two columns: the news river on the left,
+    // a rail on the right with the glance numbers, this line's trackers, the map and the newsletter. Below that width the
+    // same context sits inside the river after the first few headlines, so the page still opens on the news.
+    const wide = useMediaQuery('(min-width:1100px)');
     const HEADLINES_FIRST = 5;
     // the site's own writing sits in the homepage feed, after a few headlines (see FeedCards)
     const WEEK_AT = 3, TRACKERS_AT = 8;
     const feedCards = tag === "All" && !searching && !event;
 
-    const context = (
+    // context that needs the full column width (the market cycle chart, the weekly brief): always in the river
+    const inlineContext = (
+        <>
+            {tag !== "All" && !searching && <WeeklyBrief tag={tag} setsMeta onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
+            <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
+        </>
+    );
+    // context that fits a narrow column: in the rail on wide screens, in the river otherwise
+    const sideContext = (
         <>
             {tag === "M&A" && !searching && <LatestDeals />}
             {tag === "People" && !searching && <LatestMoves />}
             {tag === "Reinsurance" && !searching && <LatestBonds />}
-            {tag !== "All" && !searching && <WeeklyBrief tag={tag} setsMeta onTheme={(t) => { setSearchQuery(t.replace(/ /g, '+')); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
-            <Responses root="market" tag={tag} search="All" onEventClick={onEventClick} />
-            {MAP_TAGS.includes(tag) && <RecentCatMap />}
             {tag === "Financial Lines" && <LatestSuits />}
+            {MAP_TAGS.includes(tag) && <RecentCatMap />}
         </>
     );
+    const context = <>{!wide && sideContext}{inlineContext}</>;
+    const showGlance = tag === "All" && !searching && !event;
     const listReady = !isLoading && !isError && articles.length > 0;
 
+    const rail = (
+        <Box component="aside" aria-label="Market at a glance" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {showGlance && <AtAGlance rail />}
+            {sideContext}
+            <Card sx={{ p: 2 }}>
+                <Typography sx={{ fontWeight: 700, fontSize: 15 }}>InsuranceWatcher Weekly</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.25 }}>The re/insurance week in five minutes, free every Sunday.</Typography>
+                <SubscribeForm />
+                <Link href="https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&utm_medium=rail" target="_blank" rel="noopener noreferrer" variant="caption" color="text.secondary">or subscribe on beehiiv</Link>
+            </Card>
+        </Box>
+    );
+
     return (
-        <div className="page">
+        <div className={wide ? "page page-wide" : "page"}>
             <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1 }}>
                 <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>
                     {tag === "All" ? "Latest re/insurance news" : newsLabel(tag)}
@@ -265,14 +288,14 @@ export default function Home({ tag = "All" }) {
                 )}
             </Box>
 
-            {tag === "All" && !searching && !event && <AtAGlance />}
+            {showGlance && !wide && <AtAGlance />}
 
+            <div className={wide ? "home-grid" : undefined}>
+            <div className="home-main">
             <div className="filters">
                 <Tags tag={tag} onSelect={selectTag} />
                 <SearchBar key={searchQuery === "All" ? "empty" : searchQuery} initial={searchQuery === "All" ? "" : searchQuery.replaceAll("+", " ")} setSearchQuery={setSearchQuery} />
             </div>
-
-            {!isPhone && context}
 
             <div ref={listRef} style={{ scrollMarginTop: 120 }} />
             {event && (
@@ -307,7 +330,7 @@ export default function Home({ tag = "All" }) {
                 >
                     {articles.map((card, i) => (
                         <React.Fragment key={card.Link}>
-                            {isPhone && i === HEADLINES_FIRST && <Box sx={{ my: 2 }}>{context}</Box>}
+                            {i === HEADLINES_FIRST && <Box sx={{ my: 2 }}>{context}</Box>}
                             {feedCards && i === WEEK_AT && <WeekCard />}
                             {feedCards && i === TRACKERS_AT && <TrackersCard />}
                             <NewsCard title={card.Title} date={card.YearMonthDay} summary={card.Summary}
@@ -316,7 +339,10 @@ export default function Home({ tag = "All" }) {
                     ))}
                 </InfiniteScroll>
             )}
-            {isPhone && !(listReady && articles.length > HEADLINES_FIRST) && <Box sx={{ mt: 2 }}>{context}</Box>}
+            {!(listReady && articles.length > HEADLINES_FIRST) && <Box sx={{ mt: 2 }}>{context}</Box>}
+            </div>
+            {wide && <div className="home-rail">{rail}</div>}
+            </div>
         </div>
     )
 }

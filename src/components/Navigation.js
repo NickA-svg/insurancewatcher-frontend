@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AppBar, Box, Button, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, ListSubheader, Menu, MenuItem, Toolbar, Tooltip, Typography } from '@mui/material';
+import { AppBar, Box, Button, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, ListSubheader, Menu, MenuItem, Toolbar, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
@@ -27,8 +27,11 @@ const DATA = [
     { to: '/people-moves/', label: 'People moves', long: 'Insurance people moves', blurb: 'Appointments, exits and who is hiring' },
     { to: '/reinsurance/', label: 'Cat bonds & ILS', long: 'Reinsurance, cat bonds & ILS', blurb: 'Cat bonds, towers and live event watch' },
 ];
-const FEATURED = DATA[4];
 const MAIL = 'mailto:insurancewatcher@outlook.com';
+const SUBSCRIBE = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&utm_medium=nav';
+// Cat bonds lead the trackers list (the most-built tracker); everything we track sits under one Data menu
+const TRACKERS = [DATA[4], DATA[3], DATA[2], DATA[1], DATA[0]];
+const isWeek = (path) => path.startsWith('/week');
 
 const isNews = (path) => path === '/' || path.startsWith('/news');
 const on = (path, to) => path.startsWith(to);
@@ -46,66 +49,69 @@ function BarLink({ to, active, children, ...rest }) {
 }
 
 export default function NavigationBar({ path = '/' }) {
-    const [menuEl, setMenuEl] = React.useState(null);
     const [dataEl, setDataEl] = React.useState(null);
-    const onData = DATA.find((d) => on(path, d.to));
     const [drawer, setDrawer] = React.useState(false);
+    const onData = DATA.find((d) => on(path, d.to)) || (on(path, '/cat-bonds') ? DATA[4] : null);
     const onMonitor = MONITORS.find((m) => on(path, m.to));
+    const current = onMonitor ? (onMonitor.label === 'Cat Monitor' ? onMonitor.label : `${onMonitor.label} Monitor`) : onData && onData.label;
     const go = (to) => (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-        e.preventDefault(); setMenuEl(null); setDataEl(null); setDrawer(false); navigate(to);
+        e.preventDefault(); setDataEl(null); setDrawer(false); navigate(to);
     };
+    const groupTitle = (t) => <Typography variant="caption" sx={{ display: 'block', px: 2, pt: 1.25, pb: 0.5, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t}</Typography>;
 
     return (
         <AppBar position="static" color="primary" elevation={0} component="header">
-            <Toolbar sx={{ maxWidth: 952, width: '100%', mx: 'auto', gap: 1, minHeight: { xs: 60, md: 68 }, px: { xs: 2, md: 2 } }}>
+            <Toolbar sx={{ maxWidth: isNews(path) ? 1272 : 952, width: '100%', mx: 'auto', gap: 1, minHeight: { xs: 60, md: 68 }, px: { xs: 2, md: 2 } }}>
                 <Box component="a" {...linkProps('/')} aria-label="InsuranceWatcher home" sx={{ display: 'flex', flexShrink: 0, textDecoration: 'none', mr: { md: 2 } }}>
                     <BrandLogo />
                 </Box>
 
-                {/* Desktop and tablet landscape: four items, monitors grouped */}
+                {/* Desktop and tablet landscape: News, everything we track under Data, the weekly roundups */}
                 <Box component="nav" aria-label="Main" sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'stretch' }}>
                     <BarLink to="/" active={isNews(path)}>News</BarLink>
-                    <BarLink active={!!onMonitor} aria-haspopup="true" aria-expanded={Boolean(menuEl)} aria-controls="monitors-menu"
-                        onClick={(e) => setMenuEl(e.currentTarget)} endIcon={<KeyboardArrowDownIcon sx={{ transition: 'transform 150ms', transform: menuEl ? 'rotate(180deg)' : 'none' }} />}>
-                        Monitors{onMonitor && <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>&nbsp;· {onMonitor.label}</Box>}
-                    </BarLink>
-                    <BarLink active={!!onData && onData !== FEATURED} aria-haspopup="true" aria-expanded={Boolean(dataEl)} aria-controls="trackers-menu"
+                    <BarLink active={!!(onMonitor || onData)} aria-haspopup="true" aria-expanded={Boolean(dataEl)} aria-controls="data-menu"
                         onClick={(e) => setDataEl(e.currentTarget)} endIcon={<KeyboardArrowDownIcon sx={{ transition: 'transform 150ms', transform: dataEl ? 'rotate(180deg)' : 'none' }} />}>
-                        Trackers{onData && onData !== FEATURED && <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>&nbsp;· {onData.label}</Box>}
+                        Data{current && <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>&nbsp;· {current}</Box>}
                     </BarLink>
-                    <BarLink to={FEATURED.to} active={on(path, FEATURED.to) || on(path, '/cat-bonds')}>{FEATURED.label}</BarLink>
+                    <BarLink to="/week/" active={isWeek(path)}>Weekly</BarLink>
                 </Box>
-                <Menu id="trackers-menu" anchorEl={dataEl} open={Boolean(dataEl)} onClose={() => setDataEl(null)}
+                <Menu id="data-menu" anchorEl={dataEl} open={Boolean(dataEl)} onClose={() => setDataEl(null)}
                     anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }} transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-                    slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 2, minWidth: 300, boxShadow: '0 12px 32px rgba(15,31,43,0.18)' } } }}>
-                    {DATA.map((d) => (
-                        <MenuItem key={d.to} component="a" href={d.to} onClick={go(d.to)} selected={on(path, d.to)} sx={{ py: 1, display: 'block' }}>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{d.long}</Typography>
-                            <Typography variant="caption" color="text.secondary">{d.blurb}</Typography>
-                        </MenuItem>
-                    ))}
-                </Menu>
-                <Menu id="monitors-menu" anchorEl={menuEl} open={Boolean(menuEl)} onClose={() => setMenuEl(null)}
-                    anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }} transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-                    slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 2, minWidth: 300, boxShadow: '0 12px 32px rgba(15,31,43,0.18)' } } }}>
-                    {MONITORS.map((m) => (
-                        <MenuItem key={m.to} component="a" href={m.to} onClick={go(m.to)} selected={on(path, m.to)} sx={{ py: 1, gap: 1.5, alignItems: 'flex-start' }}>
-                            <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: m.dot, mt: '6px', flexShrink: 0 }} />
-                            <Box>
-                                <Typography variant="body2" sx={{ fontWeight: 600 }}>{m.label === 'Cat Monitor' ? m.label : `${m.label} Monitor`}</Typography>
-                                <Typography variant="caption" color="text.secondary">{m.blurb}</Typography>
-                            </Box>
-                        </MenuItem>
-                    ))}
+                    slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 2, boxShadow: '0 12px 32px rgba(15,31,43,0.18)' } } }}
+                    MenuListProps={{ sx: { display: 'grid', gridTemplateColumns: '290px 290px', py: 0.5 } }}>
+                    <Box>
+                        {groupTitle('Live monitors')}
+                        {MONITORS.map((m) => (
+                            <MenuItem key={m.to} component="a" href={m.to} onClick={go(m.to)} selected={on(path, m.to)} sx={{ py: 1, gap: 1.5, alignItems: 'flex-start', whiteSpace: 'normal' }}>
+                                <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: m.dot, mt: '6px', flexShrink: 0 }} />
+                                <Box>
+                                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{m.label === 'Cat Monitor' ? m.label : `${m.label} Monitor`}</Typography>
+                                    <Typography variant="caption" color="text.secondary">{m.blurb}</Typography>
+                                </Box>
+                            </MenuItem>
+                        ))}
+                    </Box>
+                    <Box>
+                        {groupTitle('Trackers')}
+                        {TRACKERS.map((d) => (
+                            <MenuItem key={d.to} component="a" href={d.to} onClick={go(d.to)} selected={on(path, d.to)} sx={{ py: 1, display: 'block', whiteSpace: 'normal' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>{d.long}</Typography>
+                                <Typography variant="caption" color="text.secondary">{d.blurb}</Typography>
+                            </MenuItem>
+                        ))}
+                    </Box>
+                    <MenuItem component="a" href="/methodology/" onClick={go('/methodology/')} sx={{ gridColumn: '1 / -1', borderTop: '1px solid #eef2f4', py: 1 }}>
+                        <Typography variant="caption" color="text.secondary">How every number is built: sources, dates and methods →</Typography>
+                    </MenuItem>
                 </Menu>
 
                 <Box sx={{ flexGrow: 1 }} />
-                <Tooltip title="Contact us">
-                    <IconButton href={MAIL} color="inherit" aria-label="Contact us" sx={{ display: { xs: 'none', md: 'inline-flex' }, border: '1px solid rgba(255,255,255,0.35)', borderRadius: 2, p: 0.75 }}>
-                        <MailOutlineIcon fontSize="small" />
-                    </IconButton>
-                </Tooltip>
+                <Button href={SUBSCRIBE} target="_blank" rel="noopener noreferrer" variant="contained" size="small" disableElevation
+                    sx={{ display: { xs: 'none', md: 'inline-flex' }, bgcolor: '#3dd2cc', color: '#0f1f2b', fontWeight: 700, borderRadius: 2, px: 1.75,
+                        '&:hover': { bgcolor: '#6fe0db' } }}>
+                    Subscribe free
+                </Button>
 
                 {/* Phones and narrow tablets: one menu button, everything in a drawer */}
                 <IconButton color="inherit" aria-label="Open menu" onClick={() => setDrawer(true)} sx={{ display: { xs: 'inline-flex', md: 'none' }, mr: -1 }}>
@@ -121,7 +127,7 @@ export default function NavigationBar({ path = '/' }) {
                 <List component="nav" aria-label="Main" sx={{ py: 0 }}>
                     <ListItemButton component="a" href="/" onClick={go('/')} selected={isNews(path)}><ListItemText primary="News" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
                     <Divider />
-                    <ListSubheader sx={{ lineHeight: '36px' }}>Monitors</ListSubheader>
+                    <ListSubheader sx={{ lineHeight: '36px' }}>Live monitors</ListSubheader>
                     {MONITORS.map((m) => (
                         <ListItemButton key={m.to} component="a" href={m.to} onClick={go(m.to)} selected={on(path, m.to)} sx={{ gap: 1.5, alignItems: 'flex-start' }}>
                             <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: m.dot, mt: '7px', flexShrink: 0 }} />
@@ -130,11 +136,15 @@ export default function NavigationBar({ path = '/' }) {
                     ))}
                     <Divider />
                     <ListSubheader sx={{ lineHeight: '36px' }}>Trackers</ListSubheader>
-                    {DATA.map((d) => (
+                    {TRACKERS.map((d) => (
                         <ListItemButton key={d.to} component="a" href={d.to} onClick={go(d.to)} selected={on(path, d.to)}>
                             <ListItemText primary={d.long} primaryTypographyProps={{ fontWeight: 600, fontSize: 15, sx: { whiteSpace: 'normal' } }} />
                         </ListItemButton>
                     ))}
+                    <Divider />
+                    <ListItemButton component="a" href="/week/" onClick={go('/week/')} selected={isWeek(path)}><ListItemText primary="Weekly roundups" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
+                    <ListItemButton component="a" href={SUBSCRIBE} target="_blank" rel="noopener noreferrer"><ListItemText primary="Subscribe free" secondary="InsuranceWatcher Weekly, every Sunday" primaryTypographyProps={{ fontWeight: 600, color: '#0b6e69' }} /></ListItemButton>
+                    <ListItemButton component="a" href="/methodology/" onClick={go('/methodology/')}><ListItemText primary="How we count" /></ListItemButton>
                     <Divider />
                     <ListItemButton component="a" href={MAIL} sx={{ gap: 1.5 }}>
                         <MailOutlineIcon fontSize="small" color="action" /><ListItemText primary="Contact us" />
