@@ -16,6 +16,19 @@ const API = process.env.REACT_APP_API_KEY;
 const HAZARDS = [["", "All hazards"], ["TC", "Hurricanes & typhoons"], ["EQ", "Earthquakes"], ["FL", "Floods"], ["WF", "Wildfires"], ["WS", "Windstorms"], ["VO", "Volcanoes"]];
 const PERIODS = [[90, "90 days"], [365, "12 months"], [0, "All"]];
 const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+// Two dates per event: when it happened, and when the market story last moved (newest headline or loss estimate).
+// The update is shown only when it came after the event itself, and flagged when it is recent, so a new estimate for
+// a July quake reads as 'updated 19 Dec', not as a new event.
+const dayDiff = (a, b) => (new Date(String(a).slice(0, 10)) - new Date(String(b).slice(0, 10))) / 864e5;
+const laterUpdate = (ev) => (ev.last_update && dayDiff(ev.last_update, ev.end_date || ev.start_date) >= 2 ? ev.last_update : null);
+const recentUpdate = (ev) => { const u = laterUpdate(ev); return u && dayDiff(new Date().toISOString(), u) <= 7 ? u : null; };
+const fmtShort = (d) => new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+function UpdatedTag({ ev }) {
+    const u = laterUpdate(ev);
+    if (!u) return null;
+    const fresh = recentUpdate(ev);
+    return <span style={fresh ? { color: '#0b6e69', fontWeight: 700 } : undefined}> · updated {fresh ? fmtShort(u) : fmtDate(u)}</span>;
+}
 const curSym = (c) => ({ USD: '$', EUR: '€', GBP: '£' }[c] || (c ? c + ' ' : '$'));
 const bn = (v) => (v >= 10e9 ? (v / 1e9).toFixed(0) : (v / 1e9).toFixed(1));
 // Latest industry range from an event's estimates (oldest first): the last four named estimates, in the currency of the
@@ -102,7 +115,8 @@ function EventDetail({ slug, preloaded, full = false }) {
     return (
         <Box sx={{ mt: 2 }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1, sm: 4 }} sx={{ mb: 2 }}>
-                <Box><Typography variant="caption" color="text.secondary">Dates</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{fmtDate(ev.start_date)}{ev.end_date && ev.end_date !== ev.start_date ? ` – ${fmtDate(ev.end_date)}` : ''}</Typography></Box>
+                <Box><Typography variant="caption" color="text.secondary">Event date</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{fmtDate(ev.start_date)}{ev.end_date && ev.end_date !== ev.start_date ? ` – ${fmtDate(ev.end_date)}` : ''}</Typography></Box>
+                {laterUpdate(ev) && <Box><Typography variant="caption" color="text.secondary">Latest update</Typography><Typography variant="body2" sx={{ fontWeight: 600, color: recentUpdate(ev) ? '#0b6e69' : undefined }}>{fmtDate(laterUpdate(ev))}</Typography></Box>}
                 {ev.severity && <Box><Typography variant="caption" color="text.secondary">Severity</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{ev.severity}</Typography></Box>}
                 {lr && <Box><Typography variant="caption" color="text.secondary">Latest industry estimates</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{range(lr.lo, lr.hi, lr.currency)}</Typography></Box>}
                 <Box sx={{ flexGrow: 1 }} />
@@ -161,6 +175,7 @@ function EventRow({ e, open, onToggle }) {
                         <Typography variant="body2" color="text.secondary">
                             {fmtDate(e.start_date)}{e.countries ? ` · ${e.countries}` : ''} · {e.article_count} headline{e.article_count === 1 ? '' : 's'}
                             {est && <> · <b style={{ color: '#14212b' }}>{est}</b> latest estimates</>}
+                            <UpdatedTag ev={e} />
                         </Typography>
                     </Box>
                     {open ? <ExpandLessIcon color="action" /> : <ExpandMoreIcon color="action" />}
@@ -341,7 +356,8 @@ function EventPage({ slug }) {
                     <AttentionChip level={ev.attention} />
                 </Stack>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    A {kind} from {fmtDate(ev.start_date)}{ev.countries ? `, affecting ${ev.countries}` : ''}{alertTxt ? ` (${alertTxt.toLowerCase()} from ${ev.source_url && ev.source_url.includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.
+                    {/^[aeiou]/i.test(kind) ? 'An' : 'A'} {kind} from {fmtDate(ev.start_date)}{ev.countries ? `, affecting ${ev.countries}` : ''}{alertTxt ? ` (${alertTxt.toLowerCase()} from ${ev.source_url && ev.source_url.includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.
+                    {laterUpdate(ev) ? ` Last updated ${fmtDate(laterUpdate(ev))}.` : ''}
                     {' '}This page tracks the industry insured loss estimates published for it and the re/insurance market headlines that followed.
                 </Typography>
                 <AttentionNote compact />
@@ -353,7 +369,7 @@ function EventPage({ slug }) {
                     {related.map((r) => (
                         <Box key={r.slug} sx={{ py: 0.6, borderBottom: '1px solid #eef2f4' }}>
                             <Link {...linkProps(`/cat-monitor/${r.slug}/`)} underline="hover" color="inherit" sx={{ fontWeight: 500 }}>{r.label}</Link>
-                            <Typography variant="caption" color="text.secondary" component="div">{fmtDate(r.start_date)}{r.countries ? ` · ${r.countries}` : ''}{r.est_low != null ? ` · ${range(r.est_low, r.est_high, r.est_currency)} latest estimates` : ''}</Typography>
+                            <Typography variant="caption" color="text.secondary" component="div">{fmtDate(r.start_date)}{r.countries ? ` · ${r.countries}` : ''}{r.est_low != null ? ` · ${range(r.est_low, r.est_high, r.est_currency)} latest estimates` : ''}<UpdatedTag ev={r} /></Typography>
                         </Box>
                     ))}
                     <Button sx={{ mt: 1.5 }} size="small" {...linkProps('/cat-monitor/')}>All events and map</Button>
