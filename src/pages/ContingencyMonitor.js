@@ -7,6 +7,9 @@ import { BarChart } from '@mui/x-charts/BarChart';
 import { setPageMeta } from '../router';
 import "../assets/app.css"
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
+import { SinceStrip, TileRow, usePreviousVisit } from '../components/Revisit';
+import { KpiTile } from '../components/CyberTop';
+import { UpdatedTag } from '../components/EventDates';
 
 const API = process.env.REACT_APP_API_KEY;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
@@ -21,15 +24,6 @@ const STATUS_STYLE = {
 // categorical order fixed by event type, never by rank
 const TYPE_COLOR = { music: '#7c5cc4', sport: '#1f6f8b', business: '#d9822b', public: '#2e9e6a', theatre: '#c0392b', event: '#64748b' };
 
-function Tile({ value, label, sub, color }) {
-    return (
-        <Card sx={{ p: 2, flex: '1 1 160px', minWidth: 0 }}>
-            <Typography sx={{ fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.1, color }}>{value}</Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>{label}</Typography>
-            {sub && <Typography variant="caption" color="text.secondary" component="div">{sub}</Typography>}
-        </Card>
-    );
-}
 function Section({ title, help, children, id }) {
     return (
         <Card id={id} sx={{ p: { xs: 2, sm: 2.5 }, mb: 2 }}>
@@ -69,7 +63,7 @@ function EventRow({ e }) {
                         <StatusChip s={e.status} label={e.status_label} />
                         <Chip size="small" label={e.cause_label} sx={{ height: 20, fontSize: 11, bgcolor: e.cause ? '#f3f6f8' : 'transparent', border: e.cause ? 0 : '1px dashed #cbd5e1' }} />
                         <Typography variant="caption" color="text.secondary">
-                            {fmtDate(e.first)} · {e.type_label}{e.region ? ` · ${e.region}` : ''} · {e.sources.slice(0, 3).join(', ')}
+                            {fmtDate(e.first)}<UpdatedTag first={e.first} last={e.last} /> · {e.type_label}{e.region ? ` · ${e.region}` : ''} · {e.sources.slice(0, 3).join(', ')}
                         </Typography>
                         {more > 0 && <Chip size="small" onClick={() => setOpen(!open)} icon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                             label={`${more} more report${more > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: 11 }} />}
@@ -138,6 +132,7 @@ export default function ContingencyMonitor() {
     const [days, setDays] = React.useState(30);
     const [showAll, setShowAll] = React.useState(false);
     const isMobile = useMediaQuery('(max-width:600px)');
+    const prev = usePreviousVisit('contingency');
 
     React.useEffect(() => {
         setPageMeta('Contingency Monitor: live tracker of cancelled & postponed events · InsuranceWatcher',
@@ -163,34 +158,35 @@ export default function ContingencyMonitor() {
             <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1.5 }}>
                 <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>Contingency Monitor</Typography>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                    Event cancellation insurance is what lets promoters, sports bodies and organisers commit to putting events on. This tracker follows live
-                    events called off around the world, from general, sport and live-industry news as well as the insurance press: what was cancelled or
-                    postponed, and why. Every report links to its source.
+                    Concerts, festivals, sport and conferences called off around the world, and why: the risks event cancellation insurance
+                    lets organisers take on.
                 </Typography>
                 <UpdatedNote name="contingency" />
             </Box>
 
-            {d.insights.length > 0 && (
-                <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, bgcolor: '#f3faf9', borderColor: '#cfe9e6' }}>
-                    <Typography variant="subtitle1" component="h2" sx={{ mb: 0.75 }}>What the data says</Typography>
-                    <Box component="ul" sx={{ m: 0, pl: 2.25 }}>
-                        {d.insights.map((s) => <Typography component="li" variant="body2" key={s} sx={{ mb: 0.5 }}>{s}</Typography>)}
-                    </Box>
-                </Card>
-            )}
+            <SinceStrip prev={prev} noun="cancellation"
+                items={d.events.map((e) => ({ key: e.link, date: e.first, label: e.title.length > 70 ? e.title.slice(0, 68) + '…' : e.title, href: e.link, external: true }))} />
+            <TileRow>
+                <KpiTile value={t.last7} label="Called off this week" sub="Events, last 7 days" spark={weeks.filter((w) => !w.partial).slice(-12).map((w) => typeKeys.reduce((a, k) => a + (w[k] || 0), 0))} color="#8b1e1e" href="#tracker" />
+                <KpiTile value={t.last30} label="Last 30 days" sub={t.postponed_share != null ? `${t.postponed_share}% postponed, not cancelled` : 'Events'} color="#8a4b0b" />
+                {t.top_cause && <KpiTile value={t.top_cause.n} label={`Top reason: ${t.top_cause.label}`} sub="Last 30 days" color="#1f6f8b" href="#why" />}
+                <KpiTile value={t.stored.toLocaleString('en-GB')} label="Reports on file" sub={t.stored_since ? `Since ${fmtDate(t.stored_since)}` : 'Building from today'} color="#334155" href="#archive" />
+            </TileRow>
 
-            <ThisWeek anchor="tracker" anchorLabel="Live tracker" keepOrder
+            <ThisWeek anchor="tracker" anchorLabel="Live tracker" keepOrder title="Most reported this week"
                 items={(d.events || []).filter((e) => e.status !== 'back_on')
                     .slice().sort((a, b) => (b.headlines || []).length - (a.headlines || []).length || String(b.first).localeCompare(String(a.first)))
                     .map((e) => ({ date: e.first, label: e.title, href: e.link, external: true,
                         meta: [e.status_label, e.cause ? e.cause_label : null, e.type_label].filter(Boolean).join(' · ') }))} />
 
-            <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
-                <Tile value={t.last7} label="Called off this week" sub="events, last 7 days" color="#8b1e1e" />
-                <Tile value={t.last30} label="Last 30 days" sub={t.postponed_share != null ? `${t.postponed_share}% postponed rather than cancelled` : 'events'} color="#8a4b0b" />
-                {t.top_cause && <Tile value={t.top_cause.n} label="Top stated reason" sub={t.top_cause.label} color="#1f6f8b" />}
-                <Tile value={t.stored.toLocaleString('en-GB')} label="Reports on file" sub={t.stored_since ? `since ${fmtDate(t.stored_since)}` : 'building from today'} color="#334155" />
-            </Stack>
+            {d.insights.length > 0 && (
+                <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 2, bgcolor: '#f3faf9', borderColor: '#cfe9e6' }}>
+                    <Typography variant="subtitle1" component="h2" sx={{ mb: 0.75 }}>What the data says</Typography>
+                    <Box component="ul" sx={{ m: 0, pl: 2.25 }}>
+                        {d.insights.map((x) => <Typography component="li" variant="body2" key={x} sx={{ mb: 0.5 }}>{x}</Typography>)}
+                    </Box>
+                </Card>
+            )}
 
             <Section id="tracker" title="Live tracker" help="Several reports of one cancellation are grouped into one event. Filter by kind of event, reason or status, or search for an artist, team, festival or city.">
                 <Stack spacing={1} sx={{ mb: 1.5 }}>
@@ -215,7 +211,7 @@ export default function ContingencyMonitor() {
             </Section>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, mb: 0 }}>
-                <Section title="Why events are being called off" help="Reasons stated in the headlines, last 30 days.">
+                <Section id="why" title="Why events are being called off" help="Reasons stated in the headlines, last 30 days.">
                     {d.causes30.map((c) => (
                         <Box key={String(c.cause)} sx={{ mb: 0.75, cursor: c.cause ? 'pointer' : 'default' }}
                             onClick={() => { if (c.cause) { setCause(String(c.cause)); document.getElementById('tracker').scrollIntoView({ behavior: 'smooth' }); } }}>
@@ -303,7 +299,7 @@ export default function ContingencyMonitor() {
             </Section>
 
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 3 }}>
-                Sources: headlines from <b>BBC News</b> and <b>BBC Sport</b> RSS feeds; live-industry RSS feeds (IQ Magazine, Pollstar, Access All Areas, Loudwire, TSNN,
+                Event cancellation insurance is what lets promoters, sports bodies and organisers commit to putting events on. Sources: headlines from <b>BBC News</b> and <b>BBC Sport</b> RSS feeds; live-industry RSS feeds (IQ Magazine, Pollstar, Access All Areas, Loudwire, TSNN,
                 Event Industry News); worldwide English-language news via <Link href="https://www.gdeltproject.org/" {...ext}>the GDELT Project</Link>; and the
                 insurance press. Each report links to its publisher. Events, reasons and places are InsuranceWatcher's own reading of the headline, so check the
                 story before relying on it. Not insurance advice.

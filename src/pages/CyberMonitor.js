@@ -5,6 +5,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { BarChart } from '@mui/x-charts/BarChart';
 import EstimateChart from '../components/EstimateChart';
 import { UpdatedNote, slugId } from '../components/MonitorBits';
+import { UpdatedTag } from '../components/EventDates';
 import { Findings, IncidentCards, KpiRow, KpiTile, SinceLastVisit, SystemicGrid, isNewSince, usePreviousVisit } from '../components/CyberTop';
 import { setPageMeta } from '../router';
 import "../assets/app.css"
@@ -113,6 +114,7 @@ function EventRow({ e, open, onToggle, isNew }) {
                     <Typography sx={{ fontWeight: 600 }}>{e.label}{isNew && <Box component="span" sx={{ ml: 1, px: 0.75, py: 0.1, fontSize: 11, fontWeight: 700, color: '#fff', bgcolor: '#d9822b', borderRadius: 1, verticalAlign: 'middle' }}>NEW</Box>}{e.developing && <Box component="span" sx={{ ml: 1, px: 0.75, py: 0.1, fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#8a4b0f', bgcolor: '#fdf0e1', borderRadius: 1, verticalAlign: 'middle' }}>Developing</Box>}</Typography>
                     <Typography variant="caption" color="text.secondary">
                         {e.kind} · {fmtDate(e.start_date)} · {e.article_count} headline{e.article_count === 1 ? '' : 's'}
+                        <UpdatedTag first={e.start_date} last={e.last_update} />
                     </Typography>
                 </Box>
                 {est && <Box sx={{ textAlign: 'right' }}><Typography sx={{ fontWeight: 700 }}>{est}</Typography><Typography variant="caption" color="text.secondary">latest insured estimates</Typography></Box>}

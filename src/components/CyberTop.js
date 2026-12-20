@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Card, Link, Stack, Typography } from '@mui/material';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
+import { UpdatedTag } from './EventDates';
 
 // The top of the Cyber Monitor: what changed since you were last here, the headline numbers with their trend, the
 // latest incidents as cards, and the systemic categories as a grid you open one at a time. Pictures first; the
@@ -123,7 +124,7 @@ export function IncidentCards({ events, prev, onOpen }) {
                                 {e.label.replace(/ (cyber attack|data breach|ransomware attack|outage)$/i, '')}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                                {fmtDay(e.start_date)} · {e.article_count} report{e.article_count === 1 ? '' : 's'}
+                                {fmtDay(e.start_date)} · {e.article_count} report{e.article_count === 1 ? '' : 's'}<UpdatedTag first={e.start_date} last={e.last_update} />
                             </Typography>
                         </Box>
                     );

@@ -9,6 +9,7 @@ import "../assets/app.css"
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 import { KpiTile } from '../components/CyberTop';
 import { SinceStrip, TileRow, usePreviousVisit } from '../components/Revisit';
+import { UpdatedTag } from '../components/EventDates';
 
 const API = process.env.REACT_APP_API_KEY;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
@@ -47,6 +48,7 @@ function EventRow({ e }) {
                         {e.developing && <Chip size="small" label="Developing" sx={{ height: 20, fontSize: 11, bgcolor: '#fff4e0', color: '#8a4b0b' }} />}
                         <Typography variant="caption" color="text.secondary">
                             {fmtDate(e.first)}{e.region ? ` · ${e.region}` : ''} · {e.sources} {e.line === 'cyber' ? 'report' : 'outlet'}{e.sources === 1 ? '' : 's'}
+                            <UpdatedTag first={e.first} last={e.last} />
                         </Typography>
                         {more > 0 && <Chip size="small" onClick={() => setOpen(!open)} icon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                             label={`${more} more report${more > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: 11 }} />}
@@ -58,7 +60,7 @@ function EventRow({ e }) {
                         {e.headlines.slice(1).map((h) => (
                             <Typography key={h.link} variant="body2" sx={{ mt: 0.5, fontSize: 13 }}>
                                 <Link href={h.link} {...ext} underline="hover" color="text.secondary">{h.title}</Link>
-                                <Typography component="span" variant="caption" color="text.secondary"> · {h.source}</Typography>
+                                <Typography component="span" variant="caption" color="text.secondary"> · {h.date ? `${fmtDate(h.date)} · ` : ''}{h.source}</Typography>
                             </Typography>
                         ))}
                     </Collapse>
