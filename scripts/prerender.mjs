@@ -91,7 +91,7 @@ const header = (urlPath) => {
 };
 const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&amp;utm_medium=site'; // HTML-escaped: used in an href
 const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in"><p style="margin:0 0 10px;font-size:14px;color:#14212b"><b>InsuranceWatcher Weekly:</b> the re/insurance week in five minutes, free every Sunday. <a href="${NEWSLETTER}" style="color:#0b7f7a;font-weight:700">Subscribe →</a></p>InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; energy data from the US EIA, BSEE and BLS. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
-<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/large-loss-monitor/">Large Loss Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/marine-monitor/">Marine &amp; war risk</a><a href="/energy-monitor/">Energy insurance market</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/people-moves/">People moves</a><a href="/reinsurance/">Cat bonds &amp; ILS</a><a href="/week/">Week in review</a> · <a href="/about/">About</a> · <a href="/methodology/">How we count</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
+<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/large-loss-monitor/">Large Loss Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/marine-monitor/">Marine &amp; war risk</a><a href="/energy-monitor/">Energy insurance market</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/people-moves/">People moves</a><a href="/reinsurance/">Cat bonds &amp; ILS</a><a href="/brief/">Morning brief</a><a href="/week/">Week in review</a> · <a href="/about/">About</a> · <a href="/methodology/">How we count</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
 
 // schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
 // dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
@@ -190,6 +190,34 @@ async function main() {
             jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'InsuranceWatcher', url: SITE },
                 { '@context': 'https://schema.org', '@type': 'Organization', name: 'InsuranceWatcher', url: SITE, logo: `${SITE}/logo512.png` }] });
     } catch (e) { console.warn('prerender home:', e.message); }
+
+    // The weekday morning briefs: the latest at /brief/ and one page per day (last 20 weekdays)
+    try {
+        const { days } = await getJSON('brief/days?n=20');
+        const briefHtml = (b) => {
+            const stories = b.stories.map((s) => `<li><a href="${esc(s.link)}" rel="noopener">${esc(s.title)}</a> <small>${esc(host(s.link))}${s.outlets > 1 ? ` · ${s.outlets} outlets` : ''}</small></li>`).join('');
+            const deals = b.deals.map((d) => `<li>${esc(d.acquirer)}: ${esc(d.target)}${d.value_label ? ` (${esc(d.value_label)})` : ''} <a href="${esc(d.latest_link)}" rel="noopener">${esc(host(d.latest_link))}</a></li>`).join('');
+            const people = b.people.map((p) => `<li>${esc(p.person)}, ${esc(p.company)} <a href="${esc(p.latest_link)}" rel="noopener">${esc(host(p.latest_link))}</a></li>`).join('');
+            const cats = b.estimates.map((x) => `<li><a href="/cat-monitor/${esc(x.slug)}/">${esc(x.label)}</a>: ${esc(x.range)} (${esc(x.estimator)})</li>`).join('');
+            return `<h2>Top stories</h2><ol>${stories}</ol>${deals ? `<h2>Deals</h2><ul>${deals}</ul>` : ''}${people ? `<h2>People moves</h2><ul>${people}</ul>` : ''}${cats ? `<h2>Loss estimates</h2><ul>${cats}</ul>` : ''}`;
+        };
+        const nice = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+        for (const [k, d] of days.entries()) {
+            const b = await getJSON(`brief/${d}`);
+            const list = `<p>${days.slice(0, 10).filter((x) => x !== d).map((x) => `<a href="/brief/${x}/">${x}</a>`).join(' · ')}</p>`;
+            const desc = `What moved in re/insurance on ${nice(d)}: the most-reported stories, new deals, senior moves and loss estimates.`;
+            const body = `<h1>Morning brief: ${esc(nice(d))}</h1><p>${esc(desc)}</p>${briefHtml(b)}${list}`;
+            const jsonld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: `Re/insurance morning brief, ${nice(d)}`, datePublished: `${d}T07:00:00Z`,
+                url: `${SITE}/brief/${d}/`, publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE }, author: { '@type': 'Organization', name: 'InsuranceWatcher' } };
+            page({ urlPath: `/brief/${d}/`, title: `Re/insurance morning brief, ${nice(d)}`, description: desc, body, jsonld });
+            urls.push({ loc: `/brief/${d}/`, priority: '0.5', changefreq: 'monthly' });
+            if (k === 0) {
+                page({ urlPath: '/brief/', title: 'Re/insurance morning brief: what moved since yesterday', description: 'Every weekday at 7am UK: the most-reported re/insurance stories, new deals, senior moves, loss estimates and new catastrophe and cyber events, each linked to its source.',
+                    body: `<h1>Re/insurance morning brief</h1><p>${esc(nice(d))}</p>${briefHtml(b)}${list}`, jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Morning brief', url: `${SITE}/brief/` } });
+                urls.push({ loc: '/brief/', priority: '0.8', changefreq: 'daily' });
+            }
+        }
+    } catch (e) { console.warn('prerender briefs:', e.message); }
 
     // One page per line of business
     for (const t of TAGS) {

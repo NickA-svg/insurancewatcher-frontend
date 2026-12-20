@@ -12,6 +12,7 @@ import EventMap from '../components/EventMap';
 import { linkProps, navigate, setPageMeta, tagSlug } from '../router';
 import WeeklyBrief from '../components/WeeklyBrief';
 import AtAGlance from '../components/AtAGlance';
+import TopStories from '../components/TopStories';
 import SubscribeForm from '../components/SubscribeForm';
 import { newsDescription, newsLabel, newsTitle } from '../newsLabels';
 import "../assets/app.css"
@@ -292,6 +293,7 @@ export default function Home({ tag = "All" }) {
 
             <div className={wide ? "home-grid" : undefined}>
             <div className="home-main">
+            {showGlance && <TopStories />}
             <div className="filters">
                 <Tags tag={tag} onSelect={selectTag} />
                 <SearchBar key={searchQuery === "All" ? "empty" : searchQuery} initial={searchQuery === "All" ? "" : searchQuery.replaceAll("+", " ")} setSearchQuery={setSearchQuery} />

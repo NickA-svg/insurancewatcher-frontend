@@ -22,6 +22,9 @@ function App() {
         page = <Page k="people" slug={path.split('/')[2] || null} />;
     } else if (k === 'cat') {
         page = <Page k="cat" slug={path.split('/')[2] || null} />;
+    } else if (k === 'brief') {
+        const d = path.split('/')[2];
+        page = <Page k="brief" day={/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : null} />;
     } else if (k === 'news') {
         const slug = path.startsWith('/news/') ? path.split('/')[2] : null;
         const tag = (slug && tagWords.find((t) => tagSlug(t) === slug)) || 'All';

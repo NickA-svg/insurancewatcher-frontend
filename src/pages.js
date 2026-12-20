@@ -19,6 +19,7 @@ const LOADERS = {
     cat: () => import('./pages/CatMonitor'),
     people: () => import('./pages/PeopleMoves'),
     ils: () => import('./pages/ReinsuranceHub'),
+    brief: () => import('./pages/Brief'),
 };
 const loaded = {};
 const lazy = {};
@@ -27,7 +28,7 @@ export function pageKey(path, isInfo) {
     if (isInfo) return 'info';
     const pairs = [['/large-loss-monitor', 'largeloss'], ['/contingency-monitor', 'contingency'], ['/energy-monitor', 'energy'],
         ['/marine-monitor', 'marine'], ['/cyber-monitor', 'cyber'], ['/market-performance', 'performance'],
-        ['/insurance-m-and-a', 'deals'], ['/securities-class-actions', 'litigation'], ['/cat-monitor', 'cat'], ['/people-moves', 'people'], ['/reinsurance', 'ils'], ['/cat-bonds', 'ils']];
+        ['/insurance-m-and-a', 'deals'], ['/securities-class-actions', 'litigation'], ['/cat-monitor', 'cat'], ['/people-moves', 'people'], ['/reinsurance', 'ils'], ['/cat-bonds', 'ils'], ['/brief', 'brief']];
     const hit = pairs.find(([prefix]) => path.startsWith(prefix));
     return hit ? hit[1] : 'news';
 }

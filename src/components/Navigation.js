@@ -32,6 +32,7 @@ const SUBSCRIBE = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=ins
 // Cat bonds lead the trackers list (the most-built tracker); everything we track sits under one Data menu
 const TRACKERS = [DATA[4], DATA[3], DATA[2], DATA[1], DATA[0]];
 const isWeek = (path) => path.startsWith('/week');
+const isBrief = (path) => path.startsWith('/brief');
 
 const isNews = (path) => path === '/' || path.startsWith('/news');
 const on = (path, to) => path.startsWith(to);
@@ -74,6 +75,7 @@ export default function NavigationBar({ path = '/' }) {
                         onClick={(e) => setDataEl(e.currentTarget)} endIcon={<KeyboardArrowDownIcon sx={{ transition: 'transform 150ms', transform: dataEl ? 'rotate(180deg)' : 'none' }} />}>
                         Data{current && <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>&nbsp;· {current}</Box>}
                     </BarLink>
+                    <BarLink to="/brief/" active={isBrief(path)}>Brief</BarLink>
                     <BarLink to="/week/" active={isWeek(path)}>Weekly</BarLink>
                 </Box>
                 <Menu id="data-menu" anchorEl={dataEl} open={Boolean(dataEl)} onClose={() => setDataEl(null)}
@@ -142,6 +144,7 @@ export default function NavigationBar({ path = '/' }) {
                         </ListItemButton>
                     ))}
                     <Divider />
+                    <ListItemButton component="a" href="/brief/" onClick={go('/brief/')} selected={isBrief(path)}><ListItemText primary="Morning brief" secondary="What moved since yesterday, weekdays 7am" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
                     <ListItemButton component="a" href="/week/" onClick={go('/week/')} selected={isWeek(path)}><ListItemText primary="Weekly roundups" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
                     <ListItemButton component="a" href={SUBSCRIBE} target="_blank" rel="noopener noreferrer"><ListItemText primary="Subscribe free" secondary="InsuranceWatcher Weekly, every Sunday" primaryTypographyProps={{ fontWeight: 600, color: '#0b6e69' }} /></ListItemButton>
                     <ListItemButton component="a" href="/methodology/" onClick={go('/methodology/')}><ListItemText primary="How we count" /></ListItemButton>
