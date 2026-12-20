@@ -205,7 +205,7 @@ export default function Following() {
     const options = useFollowOptions();
     const wide = useMediaQuery('(min-width:1100px)');
     React.useEffect(() => {
-        setPageMeta('Following: your re/insurance feed and alerts', 'Follow companies, lines of business, catastrophe perils, people and any phrase, and get a feed of what is new for them, with optional email alerts. Free, no account needed.');
+        setPageMeta('Following: your own re/insurance feed', 'Follow companies, lines of business, catastrophe perils, people and any phrase, and get a feed of what is new for them. Free, no account needed.');
     }, []);
     const add = (o) => follow(o.key, o.label);
     const starters = STARTERS.map((k) => options.find((o) => o.key === k)).filter(Boolean).filter((o) => !follows.some((f) => f.key === o.key));

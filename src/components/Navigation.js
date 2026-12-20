@@ -141,7 +141,7 @@ export default function NavigationBar({ path = '/' }) {
                 </Box>
                 <List component="nav" aria-label="Main" sx={{ py: 0 }}>
                     <ListItemButton component="a" href="/" onClick={go('/')} selected={isNews(path)}><ListItemText primary="News" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
-                    <ListItemButton component="a" href="/following/" onClick={go('/following/')} selected={isFollowing(path)}><ListItemText primary={`Following${nFollows ? ` (${nFollows})` : ''}`} secondary="Your feed and email alerts" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
+                    <ListItemButton component="a" href="/following/" onClick={go('/following/')} selected={isFollowing(path)}><ListItemText primary={`Following${nFollows ? ` (${nFollows})` : ''}`} secondary="Your own feed of what you follow" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
                     <Divider />
                     <ListSubheader sx={{ lineHeight: '36px' }}>Live monitors</ListSubheader>
                     {MONITORS.map((m) => (

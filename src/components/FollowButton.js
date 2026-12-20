@@ -20,7 +20,7 @@ export default function FollowButton({ followKey, label, size = 'small', sx }) {
     };
     return (
         <>
-            <Tooltip title={on ? `Stop following ${label}` : `Follow ${label}: see it in your feed and, if you like, by email`} enterDelay={600}>
+            <Tooltip title={on ? `Stop following ${label}` : `Follow ${label}: see what's new for it on your Following page`} enterDelay={600}>
                 <Button size={size} onClick={click} aria-pressed={on} variant={on ? 'contained' : 'outlined'} disableElevation
                     startIcon={on ? <NotificationsActiveIcon sx={{ fontSize: 18 }} /> : <NotificationsNoneOutlinedIcon sx={{ fontSize: 18 }} />}
                     sx={{
