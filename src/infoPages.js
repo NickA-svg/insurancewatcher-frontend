@@ -1,7 +1,7 @@
 // About, privacy and contact pages: one source for the app (InfoPage) and the prerendered HTML (scripts/prerender.mjs).
 // Text uses [link text](url) for links; nothing else is parsed.
 export const CONTACT_EMAIL = 'insurancewatcher@outlook.com';
-const UPDATED = '11 December 2026';
+const UPDATED = '20 December 2026';
 
 export const INFO_PAGES = {
     about: {
@@ -61,12 +61,12 @@ export const INFO_PAGES = {
     privacy: {
         path: '/privacy/',
         title: 'Privacy policy · InsuranceWatcher',
-        description: 'How InsuranceWatcher handles data: analytics and advertising cookies, the newsletter, your choices and how to contact us.',
+        description: 'How InsuranceWatcher handles data: analytics and advertising cookies, the newsletter, follows and email alerts, your choices and how to contact us.',
         h1: 'Privacy policy',
         sections: [
             { p: [`Last updated ${UPDATED}. This policy explains what information is collected when you use insurancewatcher.news, why, and the choices you have. Questions go to [${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL}).`] },
             { h: 'What we collect', p: [
-                'You can use the whole site without an account, and the site has no sign-up or contact forms. We do not ask for your name or email address, and we do not sell personal information.',
+                'You can use the whole site without an account. We never ask for your name, and we only ask for an email address if you choose to sign up for the newsletter or for email alerts (both described below). We do not sell personal information.',
                 'Like most websites, the site and its hosting providers receive technical information when you visit, such as your IP address, browser type and the pages you request. This is used to deliver the site, keep it secure and understand how it is used.'] },
             { h: 'Analytics', p: [
                 'We use Google Analytics to understand which pages are read and how visitors find the site. Google Analytics uses cookies and similar technologies to collect information such as pages viewed, time on site and approximate location, and reports it to us in aggregate. You can learn how Google uses this information at [How Google uses information from sites that use its services](https://policies.google.com/technologies/partner-sites), and opt out with the [Google Analytics opt-out add-on](https://tools.google.com/dlpage/gaoptout).'] },
@@ -75,6 +75,11 @@ export const INFO_PAGES = {
                 'You can opt out of personalised advertising by visiting [Google Ads Settings](https://adssettings.google.com). You can also opt out of some third-party vendors\' use of cookies for personalised advertising at [aboutads.info](https://www.aboutads.info/choices/) or, in the UK and Europe, [youronlinechoices.eu](https://www.youronlinechoices.eu/). Where the law requires it, including in the UK and the European Economic Area, you will be asked for consent before personalised advertising cookies are used, and you can change your choice at any time.'] },
             { h: 'The newsletter', p: [
                 'If you subscribe to InsuranceWatcher Weekly, your email address is held by our newsletter provider, beehiiv, and used only to send the newsletter. Every email has an unsubscribe link. beehiiv\'s handling of your data is described in [its privacy policy](https://www.beehiiv.com/privacy).'] },
+            { h: 'Following and email alerts', p: [
+                'What you follow on the [Following page](/following/) is stored only in your own browser (local storage), not on our servers. The site sends the list to our server only to build your feed, and does not keep it.',
+                'If you choose email alerts, we store your email address, what you follow, how often you want alerts, when you signed up and confirmed, and which items we have already sent you (so you never get the same item twice). We use these only to send the alerts you asked for. We send one email to confirm before any alert; an unconfirmed address is deleted after 7 days.',
+                'Alert emails are sent through our email delivery provider (Brevo or Resend), which processes your address on our behalf to deliver them. Every alert has a link to change your alerts and a one-click unsubscribe. Unsubscribing deletes your email address, your follows and your sent history from our records straight away.',
+                'The legal basis for alerts is your consent, which you can withdraw at any time by unsubscribing.'] },
             { h: 'Links to other sites', p: [
                 'Most of the site links to articles on other websites. Those sites have their own privacy policies, which we do not control.'] },
             { h: 'Your rights', p: [

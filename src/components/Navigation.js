@@ -1,11 +1,13 @@
 import * as React from 'react';
-import { AppBar, Box, Button, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, ListSubheader, Menu, MenuItem, Toolbar, Typography } from '@mui/material';
+import { AppBar, Badge, Box, Button, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, ListSubheader, Menu, MenuItem, Toolbar, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import MenuIcon from '@mui/icons-material/Menu';
+import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import BrandLogo from './BrandLogo';
 import { linkProps, navigate } from '../router';
+import { useFollows } from '../follows';
 
 // One list drives the desktop bar, the Monitors menu and the phone drawer, so they never drift apart.
 export const MONITORS = [
@@ -33,6 +35,7 @@ const SUBSCRIBE = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=ins
 const TRACKERS = [DATA[4], DATA[3], DATA[2], DATA[1], DATA[0]];
 const isWeek = (path) => path.startsWith('/week');
 const isBrief = (path) => path.startsWith('/brief');
+const isFollowing = (path) => path.startsWith('/following') || path.startsWith('/alerts');
 
 const isNews = (path) => path === '/' || path.startsWith('/news');
 const on = (path, to) => path.startsWith(to);
@@ -52,6 +55,7 @@ function BarLink({ to, active, children, ...rest }) {
 export default function NavigationBar({ path = '/' }) {
     const [dataEl, setDataEl] = React.useState(null);
     const [drawer, setDrawer] = React.useState(false);
+    const nFollows = useFollows().length;
     const onData = DATA.find((d) => on(path, d.to)) || (on(path, '/cat-bonds') ? DATA[4] : null);
     const onMonitor = MONITORS.find((m) => on(path, m.to));
     const current = onMonitor ? (onMonitor.label === 'Cat Monitor' ? onMonitor.label : `${onMonitor.label} Monitor`) : onData && onData.label;
@@ -109,6 +113,12 @@ export default function NavigationBar({ path = '/' }) {
                 </Menu>
 
                 <Box sx={{ flexGrow: 1 }} />
+                <Button {...linkProps('/following/')} color="inherit" size="small" aria-current={isFollowing(path) ? 'page' : undefined}
+                    startIcon={<Badge badgeContent={nFollows} max={30} sx={{ mr: nFollows ? 0.75 : 0, '& .MuiBadge-badge': { bgcolor: '#3dd2cc', color: '#0f1f2b', fontWeight: 800, fontSize: 10, height: 16, minWidth: 16 } }}><NotificationsNoneOutlinedIcon sx={{ fontSize: 20 }} /></Badge>}
+                    sx={{ display: { xs: 'none', md: 'inline-flex' }, mr: 1.5, opacity: isFollowing(path) ? 1 : 0.85, fontWeight: isFollowing(path) ? 700 : 500, whiteSpace: 'nowrap',
+                        borderRadius: 2, px: 1.25, '&:hover': { opacity: 1, bgcolor: 'rgba(255,255,255,0.06)' } }}>
+                    Following
+                </Button>
                 <Button href={SUBSCRIBE} target="_blank" rel="noopener noreferrer" variant="contained" size="small" disableElevation
                     sx={{ display: { xs: 'none', md: 'inline-flex' }, bgcolor: '#3dd2cc', color: '#0f1f2b', fontWeight: 700, borderRadius: 2, px: 1.75,
                         '&:hover': { bgcolor: '#6fe0db' } }}>
@@ -116,6 +126,9 @@ export default function NavigationBar({ path = '/' }) {
                 </Button>
 
                 {/* Phones and narrow tablets: one menu button, everything in a drawer */}
+                <IconButton color="inherit" aria-label={`Following${nFollows ? ` (${nFollows})` : ''}`} {...linkProps('/following/')} href="/following/" sx={{ display: { xs: 'inline-flex', md: 'none' }, mr: 0.5 }}>
+                    <Badge badgeContent={nFollows} max={30} sx={{ '& .MuiBadge-badge': { bgcolor: '#3dd2cc', color: '#0f1f2b', fontWeight: 800, fontSize: 10, height: 16, minWidth: 16 } }}><NotificationsNoneOutlinedIcon /></Badge>
+                </IconButton>
                 <IconButton color="inherit" aria-label="Open menu" onClick={() => setDrawer(true)} sx={{ display: { xs: 'inline-flex', md: 'none' }, mr: -1 }}>
                     <MenuIcon />
                 </IconButton>
@@ -128,6 +141,7 @@ export default function NavigationBar({ path = '/' }) {
                 </Box>
                 <List component="nav" aria-label="Main" sx={{ py: 0 }}>
                     <ListItemButton component="a" href="/" onClick={go('/')} selected={isNews(path)}><ListItemText primary="News" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
+                    <ListItemButton component="a" href="/following/" onClick={go('/following/')} selected={isFollowing(path)}><ListItemText primary={`Following${nFollows ? ` (${nFollows})` : ''}`} secondary="Your feed and email alerts" primaryTypographyProps={{ fontWeight: 600 }} /></ListItemButton>
                     <Divider />
                     <ListSubheader sx={{ lineHeight: '36px' }}>Live monitors</ListSubheader>
                     {MONITORS.map((m) => (

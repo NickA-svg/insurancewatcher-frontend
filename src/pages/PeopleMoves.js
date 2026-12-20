@@ -4,6 +4,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import { linkProps, setPageMeta } from '../router';
 import { KpiRow, KpiTile } from '../components/CyberTop';
 import { UpdatedNote } from '../components/MonitorBits';
+import FollowButton from '../components/FollowButton';
 import "../assets/app.css"
 
 // People moves tracker: one record per move, read from the appointment, departure and retirement headlines we collect.
@@ -344,6 +345,7 @@ export default function PeopleMoves({ slug }) {
                         : 'Who is moving where across insurance, reinsurance and broking: every appointment, exit and retirement in the trade press, one record per move, with who is hiring, CEO changes and the firms building teams.'}
                 </Typography>
                 {!slug && <UpdatedNote name="people" />}
+                {slug && name && <Box sx={{ mt: 1.25 }}><FollowButton followKey={`company:${name}`} label={name} /></Box>}
             </Box>
             {slug ? <Company slug={slug} /> : <Overview />}
         </div>

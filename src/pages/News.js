@@ -13,6 +13,7 @@ import { linkProps, navigate, setPageMeta, tagSlug } from '../router';
 import WeeklyBrief from '../components/WeeklyBrief';
 import AtAGlance from '../components/AtAGlance';
 import TopStories from '../components/TopStories';
+import FollowButton from '../components/FollowButton';
 import SubscribeForm from '../components/SubscribeForm';
 import { newsDescription, newsLabel, newsTitle } from '../newsLabels';
 import "../assets/app.css"
@@ -190,7 +191,13 @@ function LineIntro({ text }) {
 }
 
 export default function Home({ tag = "All" }) {
-    const [searchQuery, setSearchQueryRaw] = React.useState("All");
+    // ?q= opens the page on a search (links from alert emails and the Following page)
+    const [searchQuery, setSearchQueryRaw] = React.useState(() => {
+        try {
+            const q = (new URLSearchParams(window.location.search).get('q') || '').trim().slice(0, 80);
+            return q ? q.replaceAll('/', ' ').trim().replace(/\s+/g, '+') : "All";
+        } catch (e) { return "All"; }
+    });
     // a market event picked on the chart: its coverage comes from the event's own search phrases and dates
     const [event, setEvent] = React.useState(null);
     const setSearchQuery = (q) => { setEvent(null); setSearchQueryRaw(q); };
@@ -277,9 +284,12 @@ export default function Home({ tag = "All" }) {
     return (
         <div className={wide ? "page page-wide" : "page"}>
             <Box sx={{ pt: { xs: 3, sm: 4 }, pb: 1 }}>
-                <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>
-                    {tag === "All" ? "Latest re/insurance news" : newsLabel(tag)}
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                    <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>
+                        {tag === "All" ? "Latest re/insurance news" : newsLabel(tag)}
+                    </Typography>
+                    {tag !== "All" && <FollowButton followKey={`line:${tag}`} label={tag} />}
+                </Box>
                 {tag === "All" ? (
                     <Typography color="text.secondary" sx={{ mt: 0.5 }}>{HOME_INTRO.tagline}</Typography>
                 ) : LINE_INTROS[tag] ? (
@@ -312,6 +322,7 @@ export default function Home({ tag = "All" }) {
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                     Showing results for “{searchQuery.replaceAll("+", " ")}”{tag !== "All" ? ` in ${tag}` : ""} ·{' '}
                     <Button size="small" onClick={() => setSearchQuery("All")} sx={{ p: 0, minWidth: 0 }}>clear</Button>
+                    {searchQuery.replace(/[^A-Za-z0-9]/g, '').length >= 3 && <> · <FollowButton followKey={`kw:${searchQuery.replaceAll("+", " ").trim()}`} label={`“${searchQuery.replaceAll("+", " ").trim()}”`} sx={{ py: 0, ml: 0.5, fontSize: 13 }} /></>}
                 </Typography>
             )}
 

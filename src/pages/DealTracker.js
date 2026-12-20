@@ -3,6 +3,7 @@ import { Alert, Box, Button, Card, Chip, CircularProgress, InputAdornment, Link,
 import SearchIcon from '@mui/icons-material/Search';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { linkProps, setPageMeta } from '../router';
+import FollowButton from '../components/FollowButton';
 import "../assets/app.css"
 import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 import { KpiTile } from '../components/CyberTop';
@@ -399,6 +400,7 @@ export default function DealTracker({ slug }) {
                         : 'Who is buying brokers, MGAs and insurers: every insurance deal we find in the news, grouped into one record per deal, with the most active acquirers and prices where they are published.'}
                 </Typography>
                 {!slug && <UpdatedNote name="deals" />}
+                {slug && <FollowCompany slug={slug} />}
             </Box>
             {slug ? <Acquirer slug={slug} /> : <Overview />}
         </div>
@@ -472,10 +474,23 @@ function CompanyFile({ c }) {
 }
 
 // The heading shows the buyer's name as soon as it is known; the slug reads well enough until then.
-function AcquirerName({ slug }) {
-    const [name, setName] = React.useState(slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '));
+const acquirerNames = {};
+function useAcquirerName(slug) {
+    const [name, setName] = React.useState(acquirerNames[slug] || null);
     React.useEffect(() => {
-        fetch(`${API}deals/acquirer/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setName(d.acquirer)).catch(() => {});
+        if (acquirerNames[slug]) { setName(acquirerNames[slug]); return; }
+        fetch(`${API}deals/acquirer/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null))
+            .then((d) => { if (d) { acquirerNames[slug] = d.acquirer; setName(d.acquirer); } }).catch(() => {});
     }, [slug]);
+    return name;
+}
+
+function AcquirerName({ slug }) {
+    const name = useAcquirerName(slug) || slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
     return <>{name} acquisitions and news</>;
+}
+
+function FollowCompany({ slug }) {
+    const name = useAcquirerName(slug);
+    return name ? <Box sx={{ mt: 1.25 }}><FollowButton followKey={`company:${name}`} label={name} /></Box> : null;
 }

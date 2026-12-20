@@ -10,6 +10,8 @@ import { ThisWeek, UpdatedNote } from '../components/MonitorBits';
 import { KpiTile } from '../components/CyberTop';
 import { SinceStrip, TileRow, usePreviousVisit, weeklyCounts } from '../components/Revisit';
 import { linkProps, setPageMeta } from '../router';
+import FollowButton from '../components/FollowButton';
+import { PERILS } from '../follows';
 import "../assets/app.css"
 
 const API = process.env.REACT_APP_API_KEY;
@@ -286,6 +288,7 @@ function CatList() {
                     </div>
                     <FormControlLabel sx={{ ml: 0.5 }} control={<Switch size="small" checked={withEst} onChange={(e) => setWithEst(e.target.checked)} color="secondary" />}
                         label={<Typography variant="body2">With loss estimates</Typography>} />
+                    {hazard && PERILS[hazard] && <FollowButton followKey={`peril:${hazard}`} label={PERILS[hazard]} sx={{ ml: 0.5 }} />}
                 </div>
             </div>
             {events !== null && !error && list.length > 0 && (
@@ -355,6 +358,7 @@ function EventPage({ slug }) {
                     <AlertDot alert={ev.alert} />
                     <AttentionChip level={ev.attention} />
                 </Stack>
+                <Box sx={{ mt: 1 }}><FollowButton followKey={`event:${ev.slug}`} label={ev.label} /></Box>
                 <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                     {/^[aeiou]/i.test(kind) ? 'An' : 'A'} {kind} from {fmtDate(ev.start_date)}{ev.countries ? `, affecting ${ev.countries}` : ''}{alertTxt ? ` (${alertTxt.toLowerCase()} from ${ev.source_url && ev.source_url.includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.
                     {laterUpdate(ev) ? ` Last updated ${fmtDate(laterUpdate(ev))}.` : ''}
