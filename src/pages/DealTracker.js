@@ -22,7 +22,6 @@ const fmtDate = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLoc
 const sym = (c) => ({ USD: '$', EUR: '€', GBP: '£' }[c] || (c ? c + ' ' : ''));
 const money = (v, c) => (v == null ? '' : v >= 1e9 ? `${sym(c)}${(v / 1e9).toFixed(1).replace(/\.0$/, '')}bn` : `${sym(c)}${Math.round(v / 1e6)}m`);
 const pFmt = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(p < 0.01 ? 3 : 2)}`);
-const monthYr = (d) => (d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '');
 // Deals in play: talks, approaches and sale processes reported but not agreed (API: dealmonitor/radar.py)
 const PLAY_STYLE = {
     'In talks': { bgcolor: '#fff4e5', color: '#8a5300' }, 'Approach or bid': { bgcolor: '#f1ecfa', color: '#5b3f99' },
@@ -75,15 +74,14 @@ function InPlay({ items }) {
 }
 
 // Same wording as scripts/prerender.mjs, so the title doesn't change once the app loads.
-export const buyerTitle = (a) => (a.last12 > 0
-    ? `${a.acquirer} acquisitions: ${a.last12} deal${a.last12 === 1 ? '' : 's'} in the last 12 months, latest ${monthYr(a.latest)}`
-    : `${a.acquirer} acquisitions: ${a.total} insurance deals, latest ${monthYr(a.latest)}`) + ' · InsuranceWatcher';
+// People search these pages by the company's name ('guy carpenter', 'sedgwick group'), so the title leads with its news.
+export const buyerTitle = (a) => `${a.acquirer} news, deals & acquisitions · InsuranceWatcher`;
 export const buyerDescription = (a, c) => {
     const d = a.deals[0];
-    const extra = c ? [c.news_count ? `${c.news_count} headline${c.news_count === 1 ? '' : 's'} from the last 12 months` : null, c.cyber.length ? 'cyber events' : null,
-        c.cases.length ? 'securities lawsuits' : null, c.results.length ? 'reported results' : null].filter(Boolean) : [];
-    return `Latest deal: ${d.target}, ${fmtDate(d.first_seen)}. ${a.total} insurance deals by ${a.acquirer} tracked since ${String(a.first).slice(0, 4)}`
-        + (extra.length ? `, plus ${extra.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : '') + ', each linked to its source.';
+    const news = c && c.news_count ? `${c.news_count} headline${c.news_count === 1 ? '' : 's'} naming ${a.acquirer} in the last 12 months, ` : '';
+    const extra = c ? [c.cyber.length ? 'cyber events' : null, c.cases.length ? 'securities lawsuits' : null, c.results.length ? 'reported results' : null].filter(Boolean) : [];
+    return `Latest ${a.acquirer} news and deals: ${news}${a.total} acquisition${a.total === 1 ? '' : 's'} tracked since ${String(a.first).slice(0, 4)}, most recently ${d.target} (${fmtDate(d.first_seen)})`
+        + (extra.length ? `, plus ${extra.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : '') + '. Every item links to its source.';
 };
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
@@ -250,7 +248,7 @@ function Overview() {
     const [error, setError] = React.useState(false);
     const prev = usePreviousVisit('deals');
     React.useEffect(() => {
-        setPageMeta('Insurance M&A tracker: broker, MGA and insurer deals · InsuranceWatcher',
+        setPageMeta(`Insurance M&A deals & acquisitions tracker ${new Date().getFullYear()} · InsuranceWatcher`,
             'Every insurance M&A deal we can find in the news: who is buying brokers, MGAs and insurers, the most active acquirers, deal prices where published, and whether the pace is changing.');
         fetch(`${API}deals`).then((r) => (r.ok ? r.json() : Promise.reject())).then(setData).catch(() => setError(true));
     }, []);
@@ -487,7 +485,7 @@ function useAcquirerName(slug) {
 
 function AcquirerName({ slug }) {
     const name = useAcquirerName(slug) || slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
-    return <>{name} acquisitions and news</>;
+    return <>{name}: news, deals and acquisitions</>;
 }
 
 function FollowCompany({ slug }) {

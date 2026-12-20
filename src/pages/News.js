@@ -204,7 +204,7 @@ export default function Home({ tag = "All" }) {
     const listRef = React.useRef(null);
 
     React.useEffect(() => {
-        if (tag === "All") setPageMeta("InsuranceWatcher: re/insurance news, cat losses and cyber", "Free re/insurance and London market intelligence: the latest news by line of business, a market-cycle tracker, catastrophe loss estimates, cyber exposure and market performance.");
+        if (tag === "All") setPageMeta("Insurance & reinsurance news today · InsuranceWatcher", "Today's insurance and reinsurance news from every major trade outlet, grouped into top stories, with free trackers for cat losses, M&A, people moves, cyber and the London market.");
         else setPageMeta(newsTitle(tag), newsDescription(tag));
     }, [tag]);
 

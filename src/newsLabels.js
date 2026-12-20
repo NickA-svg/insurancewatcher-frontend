@@ -20,11 +20,11 @@ const hasWeek = (w) => !!(w && w.headlines && w.to);
 
 export const newsTitle = (tag, w) => hasWeek(w)
     ? `${newsLabel(tag)} today: ${w.headlines} stories this week (${day(w.to)}) · InsuranceWatcher`
-    : `${newsLabel(tag)} today: this week's briefing · InsuranceWatcher`;
+    : `${newsLabel(tag)} today: latest headlines & top stories · InsuranceWatcher`;
 
 export const newsDescription = (tag, w) => {
-    if (!hasWeek(w)) return `${newsLabel(tag)} today: this week's headlines, the themes rising in coverage, rate signals and market-moving events, updated through the day.`;
+    if (!hasWeek(w)) return `${newsLabel(tag)} today from every major trade outlet in one place: the top stories, this week's themes, rate signals and market-moving events. Free, updated through the day.`;
     const themes = (w.themes || []).slice(0, 2).map((t) => t.label);
     const rising = themes.length ? `; rising: ${themes.join(', ')}` : '';
-    return `${w.headlines} ${tag} headlines in the week to ${day(w.to)}${rising}. Every story linked to its source, with rate signals and market events.`;
+    return `${w.headlines} ${tag} headlines in the week to ${day(w.to)}${rising}. The top stories from every major trade outlet, each linked to its source, with rate signals and market events.`;
 };

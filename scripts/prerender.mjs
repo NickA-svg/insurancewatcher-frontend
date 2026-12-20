@@ -7,6 +7,7 @@
  *
  * Env: REACT_APP_API_KEY (API base, trailing slash), SITE_URL (e.g. https://insurancewatcher.news)
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -102,16 +103,24 @@ const dataset = ({ name, url, description }) => ({
     publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE },
 });
 
-function page({ urlPath, title: fullTitle, description, body, jsonld, noindex = false }) {
+// IndexNow (Bing, Yandex, Seznam, Naver): each build tells them which pages are new or changed. The key is public by
+// design: search engines check it against the file of the same name at the site root.
+const INDEXNOW_KEY = '4d865428b8419d6d0f0357d3ff0a767e';
+const PAGE_HASH = {};
+// Share cards drawn by the API for each page (app/components/og.py); pages without one use /og-card.png.
+const og = (kind, key) => (API ? `${API}og/${kind}/${encodeURIComponent(key)}.png` : null);   // urlPath -> fingerprint of what a reader (or crawler) sees on the page
+
+function page({ urlPath, title: fullTitle, description, body, jsonld, noindex = false, image = null }) {
     const url = SITE + urlPath;
     const title = fitTitle(fullTitle);   // Google shows ~60 characters (src/seoTitle.js)
+    if (!noindex) PAGE_HASH[urlPath] = crypto.createHash('sha1').update(`${title}\n${description}\n${body}`).digest('hex').slice(0, 16);
     let html = template
         .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
         .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(description)}" />`)
         .replace('</head>', `${noindex ? '<meta name="robots" content="noindex,follow" />\n' : ''}<link rel="canonical" href="${url}" />
 <meta property="og:type" content="website" /><meta property="og:site_name" content="InsuranceWatcher" />
 <meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(description)}" />
-<meta property="og:url" content="${url}" /><meta property="og:image" content="${SITE}/og-card.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />
+<meta property="og:url" content="${url}" /><meta property="og:image" content="${image || `${SITE}/og-card.png`}" /><meta name="twitter:image" content="${image || `${SITE}/og-card.png`}" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 ${STYLE}</head>`)
         .replace('<div id="root"></div>', `<div id="root"><div class="pre">${header(urlPath)}<main class="pre-main">${body}</main>${FOOTER}</div></div>`);
@@ -184,8 +193,8 @@ async function main() {
         const trackersCard = `<section><h2>What InsuranceWatcher tracks</h2><p>${esc(HOME_INTRO.about)}</p><ul>${HOME_INTRO.trackers.map(([, n, h, w]) => `<li><a href="${h}"><b>${esc(n)}</b></a>: ${esc(w)}</li>`).join('')}</ul><p>${esc(HOME_INTRO.weekly)} <a href="/week/">All weeks</a></p></section>`;
         // same order as the page readers see: headlines first, the site's own writing in the feed (FeedCards.js)
         const feed = `<ul>${latest.map((a, k) => (k === 3 ? `</ul>${weekCard}<ul>` : k === 8 ? `</ul>${trackersCard}<ul>` : '') + `<li><a href="${esc(a.Link)}" rel="noopener">${esc(a.Title)}</a> <small>${esc(host(a.Link))} · ${fmtDate(a.YearMonthDay)}</small></li>`).join('')}</ul>${latest.length <= 8 ? trackersCard : ''}`;
-        page({ urlPath: '/', title: 'InsuranceWatcher: re/insurance news, cat losses and cyber',
-            description: 'Free re/insurance and London market intelligence: the latest news by line of business, a market-cycle tracker, catastrophe loss estimates, cyber exposure and market performance.',
+        page({ urlPath: '/', title: 'Insurance & reinsurance news today · InsuranceWatcher',
+            description: "Today's insurance and reinsurance news from every major trade outlet, grouped into top stories, with free trackers for cat losses, M&A, people moves, cyber and the London market.",
             body: `<h1>Latest re/insurance news</h1><p>${esc(HOME_INTRO.tagline)}</p>${glance}${navHtml}${feed}`,
             jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'InsuranceWatcher', url: SITE },
                 { '@context': 'https://schema.org', '@type': 'Organization', name: 'InsuranceWatcher', url: SITE, logo: `${SITE}/logo512.png` }] });
@@ -218,10 +227,10 @@ async function main() {
             const body = `<h1>Morning brief: ${esc(nice(d))}</h1><p>${esc(desc)}</p>${briefHtml(b)}${list}`;
             const jsonld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: `Re/insurance morning brief, ${nice(d)}`, datePublished: `${d}T07:00:00Z`,
                 url: `${SITE}/brief/${d}/`, publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE }, author: { '@type': 'Organization', name: 'InsuranceWatcher' } };
-            page({ urlPath: `/brief/${d}/`, title: `Re/insurance morning brief, ${nice(d)}`, description: desc, body, jsonld });
+            page({ urlPath: `/brief/${d}/`, image: og('brief', d), title: `Re/insurance morning brief, ${nice(d)}`, description: desc, body, jsonld });
             urls.push({ loc: `/brief/${d}/`, priority: '0.5', changefreq: 'monthly' });
             if (k === 0) {
-                page({ urlPath: '/brief/', title: 'Re/insurance morning brief: what moved since yesterday', description: 'Every weekday at 7am UK: the most-reported re/insurance stories, new deals, senior moves, loss estimates and new catastrophe and cyber events, each linked to its source.',
+                page({ urlPath: '/brief/', image: og('brief', d), title: 'Re/insurance morning brief: what moved since yesterday', description: 'Every weekday at 7am UK: the most-reported re/insurance stories, new deals, senior moves, loss estimates and new catastrophe and cyber events, each linked to its source.',
                     body: `<h1>Re/insurance morning brief</h1><p>${esc(nice(d))}</p>${briefHtml(b)}${list}`, jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Morning brief', url: `${SITE}/brief/` } });
                 urls.push({ loc: '/brief/', priority: '0.8', changefreq: 'daily' });
             }
@@ -252,7 +261,7 @@ async function main() {
                     brief = `<h2>This week</h2><p>${fmtDate(w.from)} to ${fmtDate(w.to)}: ${w.headlines} headlines, ${v}.${themes}</p>${rate}<ul>${stories}</ul>${more}`;
                 }
             } catch { /* brief optional */ }
-            page({ urlPath: `/news/${slug(t)}/`, title: newsTitle(t, week), description: newsDescription(t, week),
+            page({ urlPath: `/news/${slug(t)}/`, image: og('news', slug(t)), title: newsTitle(t, week), description: newsDescription(t, week),
                 body: `<h1>${esc(newsLabel(t))}</h1><p>${esc(LINE_INTROS[t] || `${t} headlines, the themes rising this week, rate momentum and the events moving the market.`)}</p>${t === 'M&A' ? '<p><a href="/insurance-m-and-a/"><b>Insurance M&amp;A deal tracker →</b></a> every deal as one record, the most active buyers and prices where published.</p>' : ''}${t === 'Reinsurance' ? '<p><a href="/reinsurance/"><b>Cat bond &amp; ILS tracker →</b></a> every cat bond as one record, reinsurance towers from sponsors\' own figures and which bonds sit near live catastrophes.</p>' : ''}${t === 'People' ? '<p><a href="/people-moves/"><b>People moves tracker →</b></a> every appointment and exit as one record, CEO changes, who is hiring and the firms building teams.</p>' : ''}${brief}${navHtml}${articleList(rows)}${cycle}`,
                 jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: newsLabel(t), url: `${SITE}/news/${slug(t)}/` } });
             urls.push({ loc: `/news/${slug(t)}/`, priority: '0.8', changefreq: 'hourly' });
@@ -308,7 +317,7 @@ async function main() {
                 const intro = `A ${kind} from ${fmtDate(d.start_date)}${d.countries ? `, affecting ${d.countries}` : ''}${d.alert ? ` (${d.alert} alert from ${String(d.source_url || '').includes('usgs') ? 'USGS' : 'GDACS'})` : ''}.${d.severity ? ` Severity: ${d.severity}.` : ''}${rng ? ` Latest industry insured loss estimates: ${rng}.` : ' No industry insured loss estimates have been published yet.'}`;
                 const related = significant.filter((x) => x.slug !== d.slug && x.hazard === d.hazard && !thin(x)).slice(0, 8);
                 const relHtml = related.length ? `<h2>Other ${kind} events</h2><ul>${related.map((x) => `<li><a href="/cat-monitor/${x.slug}/">${esc(x.label)}</a> <small>${fmtDate(x.start_date)}${x.countries ? ' · ' + esc(x.countries) : ''}</small></li>`).join('')}</ul>` : '';
-                page({ urlPath: `/cat-monitor/${d.slug}/`, title: `${tl}: insured loss estimates & market news · InsuranceWatcher`, description: desc, noindex: thin(e),
+                page({ urlPath: `/cat-monitor/${d.slug}/`, image: og('cat', d.slug), title: `${tl}: insured loss estimates & market news · InsuranceWatcher`, description: desc, noindex: thin(e),
                     body: `<p><a href="/cat-monitor/">← Cat Monitor</a></p><h1>${esc(tl)}</h1><p>${esc(intro)}</p>${table}${(d.articles || []).length ? `<h2>Market headlines (${d.article_count})</h2>${articleList((d.articles || []).slice(0, 50))}` : ''}${(d.news || []).length ? `<h2>In the wider news</h2>${articleList(d.news.slice(0, 20))}` : ''}${relHtml}`,
                     // A catastrophe is not a schema.org Event (Google reads those as ticketed events and asks for
                     // offers, performer and organizer), so describe the page itself and what it is about.
@@ -447,7 +456,7 @@ async function main() {
         const topLi = dl.top_acquirers.map((t) => `<li><a href="/insurance-m-and-a/${t.slug}/">${esc(t.acquirer)}</a><small>${t.deals} deals in the last 12 months</small></li>`).join('');
         const inPlay = (dl.in_play || []).length ? `<h2>Deals in play</h2><p>Talks, approaches and sale processes reported but not agreed.</p><ul>${dl.in_play.slice(0, 12).map((x) => `<li><b>${esc(x.company)}</b>${x.counterparties.length ? ` (${esc(x.counterparties.join(', '))})` : ''}: ${esc(x.label)} · <a href="${esc(x.articles[0].link)}" rel="noopener">${esc(x.articles[0].title)}</a> <small>${fmtDate(x.articles[0].published)}</small></li>`).join('')}</ul>` : '';
         const segRows = dl.segments.map((x) => `<tr><td>${esc(x.segment)}</td><td>${x.deals}</td><td>${Math.round((100 * x.deals) / dl.last12.deals)}%</td></tr>`).join('');
-        page({ urlPath: '/insurance-m-and-a/', title: 'Insurance M&A tracker: broker, MGA and insurer deals · InsuranceWatcher',
+        page({ urlPath: '/insurance-m-and-a/', title: `Insurance M&A deals & acquisitions tracker ${new Date().getFullYear()} · InsuranceWatcher`,
             description: 'Every insurance M&A deal we can find in the news: who is buying brokers, MGAs and insurers, the most active acquirers, deal prices where published, and whether the pace is changing.',
             body: `<h1>Insurance M&amp;A tracker</h1><p>Who is buying brokers, MGAs and insurers: ${dl.last12.deals} insurance deals in the last 12 months from ${dl.last12.buyers} buyers, one record per deal, each linked to its reports.${pace ? ' ' + esc(pace) : ''}</p>${inPlay}<h2>Most active buyers</h2><ul>${topLi}</ul><h2>What's being bought (last 12 months)</h2><table><tr><th>Segment</th><th>Deals</th><th>Share</th></tr>${segRows}</table>${dl.largest.length ? `<h2>Largest deals with a published price</h2><ul>${dl.largest.map((d) => dealLi(d)).join('')}</ul>` : ''}<h2>Latest deals</h2><ul>${dl.deals.slice(0, 40).map((d) => dealLi(d)).join('')}</ul><p><small>${esc(dl.method)}</small></p>`,
             jsonld: dataset({ name: 'Insurance M&A deal tracker', url: `${SITE}/insurance-m-and-a/`,
@@ -462,12 +471,11 @@ async function main() {
                 let c = null;
                 try { c = await getJSON(`company/${encodeURIComponent(b.slug)}`); } catch (e) { c = null; }
                 // Same wording as buyerTitle / buyerDescription in src/pages/DealTracker.js.
-                const title = (a.last12 > 0 ? `${a.acquirer} acquisitions: ${a.last12} deal${a.last12 === 1 ? '' : 's'} in the last 12 months, latest ${monthYr(a.latest)}`
-                    : `${a.acquirer} acquisitions: ${a.total} insurance deals, latest ${monthYr(a.latest)}`) + ' · InsuranceWatcher';
-                const extra = c ? [c.news_count ? `${c.news_count} headline${c.news_count === 1 ? '' : 's'} from the last 12 months` : null, c.cyber.length ? 'cyber events' : null,
-                    c.cases.length ? 'securities lawsuits' : null, c.results.length ? 'reported results' : null].filter(Boolean) : [];
-                const description = `Latest deal: ${a.deals[0].target}, ${fmtDate(a.deals[0].first_seen)}. ${a.total} insurance deals by ${a.acquirer} tracked since ${String(a.first).slice(0, 4)}`
-                    + (extra.length ? `, plus ${extra.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : '') + ', each linked to its source.';
+                const title = `${a.acquirer} news, deals & acquisitions · InsuranceWatcher`;
+                const newsBit = c && c.news_count ? `${c.news_count} headline${c.news_count === 1 ? '' : 's'} naming ${a.acquirer} in the last 12 months, ` : '';
+                const extra = c ? [c.cyber.length ? 'cyber events' : null, c.cases.length ? 'securities lawsuits' : null, c.results.length ? 'reported results' : null].filter(Boolean) : [];
+                const description = `Latest ${a.acquirer} news and deals: ${newsBit}${a.total} acquisition${a.total === 1 ? '' : 's'} tracked since ${String(a.first).slice(0, 4)}, most recently ${a.deals[0].target} (${fmtDate(a.deals[0].first_seen)})`
+                    + (extra.length ? `, plus ${extra.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : '') + '. Every item links to its source.';
                 let more = '';
                 if (c) {
                     more += c.results.length ? `<h2>Reported results</h2><ul>${c.results.map((x) => `<li>${esc(x.company)}${x.segment ? ` (${esc(x.segment)})` : ''}: combined ratio ${x.latest.value}% for ${esc(x.latest.label)}${x.prior ? `, against ${x.prior.value}% a year earlier` : ''} · <a href="${esc(x.latest.link)}" rel="noopener">${esc(host(x.latest.link))}</a></li>`).join('')}</ul>` : '';
@@ -478,9 +486,9 @@ async function main() {
                 }
                 // buyers with only a few deals make short, list-like pages: reachable from the tracker, kept out of the index
                 const fewDeals = a.total < 5;
-                page({ urlPath: `/insurance-m-and-a/${b.slug}/`, title, description, noindex: fewDeals,
-                    body: `<p><a href="/insurance-m-and-a/">← Insurance M&amp;A tracker</a></p><h1>${esc(a.acquirer)} acquisitions and news</h1><p>${a.total} insurance deals by ${esc(a.acquirer)} tracked since ${fmtDate(a.first)}, ${a.last12} in the last 12 months; the latest, ${esc(a.deals[0].target)}, was reported on ${fmtDate(a.latest)}. Mostly: ${segs}.</p><h2>Deals by year</h2><table><tr><th>Year</th><th>Deals</th></tr>${yrs}</table><h2>Deals</h2><ul>${a.deals.map((d) => dealLi(d, false)).join('')}</ul>${more}<p><small>Built from the headlines InsuranceWatcher collects; counts reflect the sources read, which have grown over time.</small></p>`,
-                    jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${a.acquirer} acquisitions and news`, url: `${SITE}/insurance-m-and-a/${b.slug}/`,
+                page({ urlPath: `/insurance-m-and-a/${b.slug}/`, image: og('buyer', b.slug), title, description, noindex: fewDeals,
+                    body: `<p><a href="/insurance-m-and-a/">← Insurance M&amp;A tracker</a></p><h1>${esc(a.acquirer)}: news, deals and acquisitions</h1><p>${a.total} insurance deals by ${esc(a.acquirer)} tracked since ${fmtDate(a.first)}, ${a.last12} in the last 12 months; the latest, ${esc(a.deals[0].target)}, was reported on ${fmtDate(a.latest)}. Mostly: ${segs}.</p><h2>Deals by year</h2><table><tr><th>Year</th><th>Deals</th></tr>${yrs}</table><h2>Deals</h2><ul>${a.deals.map((d) => dealLi(d, false)).join('')}</ul>${more}<p><small>Built from the headlines InsuranceWatcher collects; counts reflect the sources read, which have grown over time.</small></p>`,
+                    jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${a.acquirer}: news, deals and acquisitions`, url: `${SITE}/insurance-m-and-a/${b.slug}/`,
                         description, dateModified: today, about: { '@type': 'Organization', name: a.acquirer },
                         isPartOf: { '@type': 'CollectionPage', name: 'Insurance M&A tracker', url: `${SITE}/insurance-m-and-a/` } } });
                 if (!fewDeals) urls.push({ loc: `/insurance-m-and-a/${b.slug}/`, priority: '0.6', changefreq: 'weekly' });
@@ -574,7 +582,7 @@ async function main() {
                     const d = await getJSON(`people/company/${encodeURIComponent(c.slug)}`);
                     if (!d) continue;
                     const thin = d.n < 8;   // short lists stay out of Google until the company has more moves
-                    page({ urlPath: `/people-moves/${c.slug}/`, title: `${d.company} people moves: hires, exits and appointments · InsuranceWatcher`,
+                    page({ urlPath: `/people-moves/${c.slug}/`, image: og('people', c.slug), title: `${d.company} people moves: hires, exits and appointments · InsuranceWatcher`,
                         description: `Who has joined and left ${d.company}: ${d.joined.length} appointments and ${d.left.length} exits reported since ${fmtDate(d.first)}, each linked to its source.`,
                         noindex: thin,
                         body: `<p><a href="/people-moves/">← People moves tracker</a></p><h1>${esc(d.company)} people moves</h1><p>${d.joined.length} appointments and ${d.left.length} exits at ${esc(d.company)} reported since ${fmtDate(d.first)}; latest ${fmtDate(d.latest)}.</p>${(d.functions || []).filter((f) => f.label !== 'Not stated').length ? `<p>Where the headline states it, ${esc(d.company)} hired most often in ${d.functions.filter((f) => f.label !== 'Not stated').slice(0, 3).map((f) => `${esc(f.label.toLowerCase())} (${f.n})`).join(', ')}.</p>` : ''}<h2>Joined</h2><ul>${d.joined.map(moveLi).join('')}</ul>${d.left.length ? `<h2>Left</h2><ul>${d.left.map(moveLi).join('')}</ul>` : ''}<p><small>Built from the people headlines InsuranceWatcher collects.</small></p>`,
@@ -587,13 +595,45 @@ async function main() {
         }
     } catch (e) { console.warn('prerender people:', e.message); }
 
-    fs.writeFileSync(path.join(BUILD, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`);
+    // Which pages changed since the live build: their fingerprints are compared with the ones the live site published.
+    // Unchanged pages keep their old lastmod (Google trusts lastmod only when it's accurate); changed ones go to IndexNow.
+    let prev = {};
+    try {
+        const r = await fetch(`${SITE}/page-state.json`, { signal: AbortSignal.timeout(15000) });
+        if (r.ok) prev = await r.json();
+    } catch (e) { prev = {}; }
+    const state = {};
+    const changed = [];
+    for (const u of urls) {
+        const h = PAGE_HASH[u.loc];
+        const p = prev[u.loc];
+        if (p && (!h || p[0] === h)) state[u.loc] = p;   // unchanged (or not rebuilt this time: keep what's live)
+        else { state[u.loc] = [h || '', today]; changed.push(u.loc); }
+    }
+    fs.writeFileSync(path.join(BUILD, 'page-state.json'), JSON.stringify(state));
+    fs.writeFileSync(path.join(BUILD, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
+    fs.writeFileSync(path.join(BUILD, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${state[u.loc][1]}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}\n</urlset>\n`);
+    await indexNow(changed);
     fs.writeFileSync(path.join(BUILD, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /social/\n\nSitemap: ${SITE}/sitemap.xml\n`);
     // No _redirects file: on Cloudflare Pages redirect rules override real files, so a catch-all would hide every
     // page and asset. Pages already serves the app for unknown paths because the site has no top-level 404.html.
     // Static assets cache for a year (file names are hashed).
     fs.writeFileSync(path.join(BUILD, '_headers'), `/static/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n`);
     console.log(`prerender: wrote ${urls.length} pages + sitemap.xml`);
+}
+
+// Only the production build of the live site pings, and a failure never fails the build.
+async function indexNow(paths) {
+    const live = process.env.CF_PAGES_BRANCH === 'main' && /^https:\/\/insurancewatcher\.news$/.test(SITE) && process.env.INDEXNOW !== '0';
+    if (!live || !paths.length) { console.log(`indexnow: ${paths.length} new or changed pages${live ? '' : ' (not the production build: not sent)'}`); return; }
+    try {
+        const r = await fetch('https://api.indexnow.org/indexnow', {
+            method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(20000),
+            body: JSON.stringify({ host: new URL(SITE).host, key: INDEXNOW_KEY, keyLocation: `${SITE}/${INDEXNOW_KEY}.txt`,
+                urlList: paths.slice(0, 10000).map((p) => SITE + p) }),
+        });
+        console.log(`indexnow: sent ${Math.min(paths.length, 10000)} new or changed pages, status ${r.status}`);
+    } catch (e) { console.warn('indexnow: not sent:', e.message); }
 }
 
 main().catch((e) => { console.error('prerender failed (site still deploys as a normal app):', e); });
