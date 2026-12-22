@@ -4,12 +4,13 @@ import theme from './Theme'
 import { Page, pageKey } from "./pages";
 import { infoPageFor } from "./infoPages";
 import { weekPageFor } from "./weeks";
+import { analysisPageFor } from "./analysis";
 import { usePath, tagSlug } from "./router";
 import { tagWords } from "./components/TitleTags";
 
 function App() {
     const path = usePath();
-    const info = infoPageFor(path) || weekPageFor(path);
+    const info = infoPageFor(path) || weekPageFor(path) || analysisPageFor(path);
     const k = pageKey(path, !!info);
     let page;
     if (k === 'info') {

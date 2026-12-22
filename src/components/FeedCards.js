@@ -4,6 +4,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { linkProps } from '../router';
 import { HOME_INTRO } from '../lineIntros';
 import { WEEKS } from '../weeks';
+import { ARTICLES } from '../analysis';
 
 // Original-writing cards that sit inside the homepage headline feed, so readers start on the news and meet the
 // site's own work as they scroll. Colours match the At a glance strip.
@@ -64,7 +65,7 @@ export function TrackersCard() {
                 ))}
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25, fontSize: 13 }}>
-                {HOME_INTRO.weekly} <Link {...linkProps('/week/')} underline="hover">All weeks</Link>
+                {HOME_INTRO.weekly} <Link {...linkProps('/week/')} underline="hover">All weeks</Link> · <Link {...linkProps('/analysis/')} underline="hover">Analysis: {ARTICLES[0].h1}</Link>
             </Typography>
         </Box>
     );

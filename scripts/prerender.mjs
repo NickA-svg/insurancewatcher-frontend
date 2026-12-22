@@ -23,6 +23,8 @@ const { INFO_PAGES } = await import('data:text/javascript,' + encodeURIComponent
     fs.readFileSync(new URL('../src/infoPages.js', import.meta.url), 'utf8')));
 const { WEEKS, WEEK_INDEX } = await import('data:text/javascript,' + encodeURIComponent(
     fs.readFileSync(new URL('../src/weeks.js', import.meta.url), 'utf8')));
+const { ARTICLES, ANALYSIS_INDEX } = await import('data:text/javascript,' + encodeURIComponent(
+    fs.readFileSync(new URL('../src/analysis.js', import.meta.url), 'utf8')));
 const { outlookLines } = await import('data:text/javascript,' + encodeURIComponent(
     fs.readFileSync(new URL('../src/doOutlook.js', import.meta.url), 'utf8')));
 const { HOME_INTRO, LINE_INTROS } = await import('data:text/javascript,' + encodeURIComponent(
@@ -92,7 +94,7 @@ const header = (urlPath) => {
 };
 const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=insurancewatcher.news&amp;utm_medium=site'; // HTML-escaped: used in an href
 const FOOTER = `<footer class="pre-foot"><div class="pre-foot-in"><p style="margin:0 0 10px;font-size:14px;color:#14212b"><b>InsuranceWatcher Weekly:</b> the re/insurance week in five minutes, free every Sunday. <a href="${NEWSLETTER}" style="color:#0b7f7a;font-weight:700">Subscribe →</a></p>InsuranceWatcher collects headlines from public RSS feeds and links every article to its original publisher. Event data from GDACS and USGS; cyber data from CISA and the SEC; energy data from the US EIA, BSEE and BLS. InsuranceWatcher's own compiled data is licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>; headlines belong to their publishers. Not financial advice.
-<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/large-loss-monitor/">Large Loss Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/marine-monitor/">Marine &amp; war risk</a><a href="/energy-monitor/">Energy insurance market</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/people-moves/">People moves</a><a href="/reinsurance/">Cat bonds &amp; ILS</a><a href="/brief/">Morning brief</a><a href="/following/">Following</a><a href="/week/">Week in review</a> · <a href="/about/">About</a> · <a href="/methodology/">How we count</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
+<div style="margin-top:8px"><a href="/cat-monitor/">Cat Monitor</a><a href="/cyber-monitor/">Cyber Monitor</a><a href="/large-loss-monitor/">Large Loss Monitor</a><a href="/contingency-monitor/">Contingency Monitor</a><a href="/marine-monitor/">Marine &amp; war risk</a><a href="/energy-monitor/">Energy insurance market</a><a href="/market-performance/">Market performance</a><a href="/securities-class-actions/">Securities class action tracker</a><a href="/insurance-m-and-a/">Insurance M&amp;A tracker</a><a href="/people-moves/">People moves</a><a href="/reinsurance/">Cat bonds &amp; ILS</a><a href="/brief/">Morning brief</a><a href="/following/">Following</a><a href="/week/">Week in review</a><a href="/analysis/">Analysis</a> · <a href="/about/">About</a> · <a href="/methodology/">How we count</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy policy</a></div></div></footer>`;
 
 // schema.org Dataset for a monitor page. `license` covers InsuranceWatcher's own compilation (counts, classifications,
 // dates, tables); headlines and linked articles stay with their publishers and third-party data keeps its source's terms.
@@ -178,6 +180,19 @@ async function main() {
                 : { '@context': 'https://schema.org', '@type': 'CollectionPage', name: w.h1, url: `${SITE}${w.path}` } });
         urls.push({ loc: w.path, priority: w.date ? '0.6' : '0.5', changefreq: w.date ? 'monthly' : 'weekly' });
     }
+    // Analysis: original articles from the trackers, and their index
+    const table = (t) => `<table><caption>${esc(t.caption)}</caption><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${t.rows.map((r) => `<tr>${r.map((x) => `<td>${rich(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+    for (const a of [ANALYSIS_INDEX, ...ARTICLES]) {
+        const head = `${a.date ? '<p><a href="/analysis/">← Analysis</a></p>' : ''}<h1>${esc(a.h1)}</h1>${a.dek ? `<p><b>${esc(a.dek)}</b></p>` : ''}${a.date ? `<p><small>InsuranceWatcher analysis · ${fmtDate(a.date)}</small></p>` : ''}`;
+        const more = a.date ? `<h2>More analysis</h2><ul>${ARTICLES.filter((x) => x.path !== a.path).map((x) => `<li><a href="${x.path}">${esc(x.h1)}</a></li>`).join('')}</ul>` : '';
+        page({ urlPath: a.path, title: a.title, description: a.description,
+            body: head + a.sections.map((sec) => `${sec.h ? `<h2>${esc(sec.h)}</h2>` : ''}${sec.p.map((x) => `<p>${rich(x)}</p>`).join('')}${sec.table ? table(sec.table) : ''}`).join('') + more,
+            jsonld: a.date
+                ? { '@context': 'https://schema.org', '@type': 'Article', headline: a.h1, description: a.description, datePublished: a.date, dateModified: a.date,
+                    url: `${SITE}${a.path}`, publisher: { '@type': 'Organization', name: 'InsuranceWatcher', url: SITE }, author: { '@type': 'Organization', name: 'InsuranceWatcher' } }
+                : { '@context': 'https://schema.org', '@type': 'CollectionPage', name: a.h1, url: `${SITE}${a.path}` } });
+        urls.push({ loc: a.path, priority: a.date ? '0.7' : '0.6', changefreq: a.date ? 'monthly' : 'weekly' });
+    }
     if (!API) { console.warn('prerender: REACT_APP_API_KEY not set; skipping content pages'); }
 
     // Home page: latest headlines into the main index.html
@@ -190,7 +205,7 @@ async function main() {
         } catch (e) { glance = ''; }
         const wk = WEEKS[0];
         const weekCard = wk ? `<section><h2><a href="${wk.path}">Week in review, ${esc(wk.range)}</a></h2><p>${esc(wk.description)}</p><p><a href="${wk.path}">Read the week</a></p></section>` : '';
-        const trackersCard = `<section><h2>What InsuranceWatcher tracks</h2><p>${esc(HOME_INTRO.about)}</p><ul>${HOME_INTRO.trackers.map(([, n, h, w]) => `<li><a href="${h}"><b>${esc(n)}</b></a>: ${esc(w)}</li>`).join('')}</ul><p>${esc(HOME_INTRO.weekly)} <a href="/week/">All weeks</a></p></section>`;
+        const trackersCard = `<section><h2>What InsuranceWatcher tracks</h2><p>${esc(HOME_INTRO.about)}</p><ul>${HOME_INTRO.trackers.map(([, n, h, w]) => `<li><a href="${h}"><b>${esc(n)}</b></a>: ${esc(w)}</li>`).join('')}</ul><p>${esc(HOME_INTRO.weekly)} <a href="/week/">All weeks</a> · <a href="${ARTICLES[0].path}">Analysis: ${esc(ARTICLES[0].h1)}</a></p></section>`;
         // same order as the page readers see: headlines first, the site's own writing in the feed (FeedCards.js)
         const feed = `<ul>${latest.map((a, k) => (k === 3 ? `</ul>${weekCard}<ul>` : k === 8 ? `</ul>${trackersCard}<ul>` : '') + `<li><a href="${esc(a.Link)}" rel="noopener">${esc(a.Title)}</a> <small>${esc(host(a.Link))} · ${fmtDate(a.YearMonthDay)}</small></li>`).join('')}</ul>${latest.length <= 8 ? trackersCard : ''}`;
         page({ urlPath: '/', title: 'Insurance & reinsurance news today · InsuranceWatcher',

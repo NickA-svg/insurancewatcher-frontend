@@ -7,6 +7,7 @@ import App from './App';
 import { pageKey, preload } from './pages';
 import { infoPageFor } from './infoPages';
 import { weekPageFor } from './weeks';
+import { analysisPageFor } from './analysis';
 import reportWebVitals from './reportWebVitals';
 
 
@@ -15,7 +16,7 @@ const queryClient = new QueryClient();
 
 // load this page's code first, so the prerendered HTML stays up until the page can render in full
 const path = window.location.pathname;
-preload(pageKey(path, !!(infoPageFor(path) || weekPageFor(path)))).catch(() => {}).finally(() => {
+preload(pageKey(path, !!(infoPageFor(path) || weekPageFor(path) || analysisPageFor(path)))).catch(() => {}).finally(() => {
   root.render(
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>
