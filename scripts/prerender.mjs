@@ -216,7 +216,7 @@ async function main() {
         // same order as the page readers see: headlines first, the site's own writing in the feed (FeedCards.js)
         const feed = `<ul>${latest.map((a, k) => (k === 3 ? `</ul>${weekCard}<ul>` : k === 8 ? `</ul>${trackersCard}<ul>` : '') + `<li><a href="${esc(a.Link)}" rel="noopener">${esc(a.Title)}</a> <small>${esc(host(a.Link))} · ${fmtDate(a.YearMonthDay)}</small></li>`).join('')}</ul>${latest.length <= 8 ? trackersCard : ''}`;
         page({ urlPath: '/', title: 'Insurance & reinsurance news today · InsuranceWatcher',
-            description: "Today's insurance and reinsurance news from every major trade outlet, grouped into top stories, with free trackers for cat losses, M&A, people moves, cyber and the London market.",
+            description: "Today's insurance and reinsurance news from every major trade outlet, with free trackers for cat losses, M&A deals, people moves and cyber.",
             body: `<h1>Latest re/insurance news</h1><p>${esc(HOME_INTRO.tagline)}</p>${today}${analysisCard}${glance}${navHtml}${feed}`,
             jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'InsuranceWatcher', url: SITE },
                 { '@context': 'https://schema.org', '@type': 'Organization', name: 'InsuranceWatcher', url: SITE, logo: `${SITE}/logo512.png` }] });

@@ -205,7 +205,7 @@ export default function Home({ tag = "All" }) {
     const listRef = React.useRef(null);
 
     React.useEffect(() => {
-        if (tag === "All") setPageMeta("Insurance & reinsurance news today · InsuranceWatcher", "Today's insurance and reinsurance news from every major trade outlet, grouped into top stories, with free trackers for cat losses, M&A, people moves, cyber and the London market.");
+        if (tag === "All") setPageMeta("Insurance & reinsurance news today · InsuranceWatcher", "Today's insurance and reinsurance news from every major trade outlet, with free trackers for cat losses, M&A deals, people moves and cyber.");
         else setPageMeta(newsTitle(tag), newsDescription(tag));
     }, [tag]);
 
