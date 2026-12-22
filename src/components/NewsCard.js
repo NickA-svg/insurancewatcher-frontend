@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { Avatar, Box, Card, Chip, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Card, Chip, Link, Stack, Typography } from '@mui/material';
+import { linkProps } from '../router';
 import IJ from "../assets/insurancejournal.png"
 import IA from "../assets/ia.jpeg"
 import II from "../assets/theinsuranceinsider.jpeg"
@@ -39,15 +40,46 @@ function formatDate(ymd) {
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export default function NewsCard({ title, date, summary, url, tags, searchTag }) {
+const outletName = (h) => (sources[`www.${h}`] || sources[h] || { name: h }).name;
+
+// What the story is about, in our own words: the story type, what our trackers hold on it, figures with what they
+// measure, and which other outlets carried it. The publisher's summary is never shown; the headline links to them.
+function StoryContext({ ctx }) {
+    if (!ctx) return null;
+    const trackers = ctx.trackers || [];
+    const figs = ctx.figures || [];
+    const also = ctx.also || [];
+    if (!trackers.length && !figs.length && !also.length) return null;
+    return (
+        <Box className="story-context" sx={{ mt: 1, display: 'grid', gap: 0.5 }}>
+            {trackers.map((t) => (
+                <Typography key={t.href} variant="body2" sx={{ lineHeight: 1.5 }}>
+                    <Link {...linkProps(t.href)} underline="hover" sx={{ fontWeight: 600 }}>{t.tracker}</Link>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>: {t.text}</Box>
+                </Typography>
+            ))}
+            {figs.length > 0 && (
+                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                    <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>In the numbers</Box>: {figs.join(' · ')}
+                </Typography>
+            )}
+            {also.length > 0 && (
+                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                    Also reported by {also.map(outletName).join(', ')}
+                </Typography>
+            )}
+        </Box>
+    );
+}
+
+export default function NewsCard({ title, date, url, tags, searchTag, context }) {
     const source = sourceFor(url);
     const tagList = (tags || "").split(', ').filter(Boolean);
-    const cleanSummary = (summary || "").trim();
-    const showSummary = cleanSummary && cleanSummary.toLowerCase() !== (title || "").trim().toLowerCase();
+    const kind = context && context.kind;
 
     return (
-        <a className="article-card" href={url} target="_blank" rel="noopener noreferrer">
-            <Card sx={{ p: { xs: 2, sm: 2.5 } }}>
+        <div className="article-card">
+            <Card sx={{ p: { xs: 2, sm: 2.5 }, position: 'relative' }}>
                 <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1 }}>
                     <Avatar
                         src={source.logo || undefined}
@@ -57,30 +89,27 @@ export default function NewsCard({ title, date, summary, url, tags, searchTag })
                         {source.name.charAt(0)}
                     </Avatar>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>{source.name}</Typography>
-                    <Typography variant="body2" color="text.secondary">· {formatDate(date)}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>· {formatDate(date)}</Typography>
+                    {kind && <Typography variant="caption" className="story-kind" sx={{ ml: 'auto !important', display: { xs: 'none', sm: 'inline' } }}>{kind}</Typography>}
                 </Stack>
-                <Typography component="h2" sx={{ fontSize: { xs: '1.05rem', sm: '1.15rem' }, fontWeight: 600, lineHeight: 1.35, mb: showSummary ? 0.75 : 0 }}>
-                    {title}
+                {kind && <Typography variant="caption" className="story-kind" sx={{ display: { xs: 'inline-block', sm: 'none' }, mb: 0.75 }}>{kind}</Typography>}
+                <Typography component="h2" sx={{ fontSize: { xs: '1.05rem', sm: '1.15rem' }, fontWeight: 600, lineHeight: 1.35 }}>
+                    <a className="article-link" href={url} target="_blank" rel="noopener noreferrer">{title}</a>
                 </Typography>
-                {showSummary && (
-                    <Typography variant="body2" color="text.secondary" className="clamp-3" sx={{ lineHeight: 1.6 }}>
-                        {cleanSummary}
-                    </Typography>
-                )}
-                {tagList.length > 0 && (
-                    <Box sx={{ mt: 1.5, display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-                        {tagList.map((tag) => (
-                            <Chip
-                                key={tag}
-                                label={tag}
-                                size="small"
-                                color={tag === searchTag ? "secondary" : "default"}
-                                variant={tag === searchTag ? "filled" : "outlined"}
-                            />
-                        ))}
-                    </Box>
-                )}
+                <StoryContext ctx={context} />
+                <Box sx={{ mt: 1.25, display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
+                    {tagList.map((tag) => (
+                        <Chip
+                            key={tag}
+                            label={tag}
+                            size="small"
+                            color={tag === searchTag ? "secondary" : "default"}
+                            variant={tag === searchTag ? "filled" : "outlined"}
+                        />
+                    ))}
+                    <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>Read at {source.name} ↗</Typography>
+                </Box>
             </Card>
-        </a>
+        </div>
     );
 }

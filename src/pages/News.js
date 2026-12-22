@@ -346,7 +346,7 @@ export default function Home({ tag = "All" }) {
                             {i === HEADLINES_FIRST && <Box sx={{ my: 2 }}>{context}</Box>}
                             {feedCards && i === WEEK_AT && <WeekCard />}
                             {feedCards && i === TRACKERS_AT && <TrackersCard />}
-                            <NewsCard title={card.Title} date={card.YearMonthDay} summary={card.Summary}
+                            <NewsCard title={card.Title} date={card.YearMonthDay} context={card.Context}
                                 url={card.Link} tags={card.Tags} searchTag={tag} />
                         </React.Fragment>
                     ))}
