@@ -13,6 +13,7 @@ import { linkProps, navigate, setPageMeta, tagSlug } from '../router';
 import WeeklyBrief from '../components/WeeklyBrief';
 import AtAGlance from '../components/AtAGlance';
 import TopStories from '../components/TopStories';
+import TodaySummary from '../components/TodaySummary';
 import FollowButton from '../components/FollowButton';
 import SubscribeForm from '../components/SubscribeForm';
 import { newsDescription, newsLabel, newsTitle } from '../newsLabels';
@@ -303,6 +304,7 @@ export default function Home({ tag = "All" }) {
 
             <div className={wide ? "home-grid" : undefined}>
             <div className="home-main">
+            {showGlance && <TodaySummary />}
             {showGlance && <TopStories />}
             <div className="filters">
                 <Tags tag={tag} onSelect={selectTag} />

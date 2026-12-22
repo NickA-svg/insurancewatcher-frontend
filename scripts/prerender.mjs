@@ -203,6 +203,13 @@ async function main() {
             const g = await getJSON('glance');
             glance = g.items.length ? `<h2>At a glance</h2><ul>${g.items.map((x) => `<li><a href="${x.href}"><b>${esc(x.value)}</b> ${esc(x.label)}</a>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</li>`).join('')}</ul>` : '';
         } catch (e) { glance = ''; }
+        let today = '';
+        try {
+            const t = await getJSON('today');
+            if (t.items.length) today = `<section><h2>Today in re/insurance</h2><ul>${t.items.map((x) => `<li>${rich(x.text)}</li>`).join('')}</ul></section>`;
+        } catch (e) { today = ''; }
+        const an = ARTICLES[0];
+        const analysisCard = an ? `<section><h2><a href="${an.path}">Analysis: ${esc(an.h1)}</a></h2><p>${esc(an.dek)}</p><p><a href="/analysis/">All analysis</a></p></section>` : '';
         const wk = WEEKS[0];
         const weekCard = wk ? `<section><h2><a href="${wk.path}">Week in review, ${esc(wk.range)}</a></h2><p>${esc(wk.description)}</p><p><a href="${wk.path}">Read the week</a></p></section>` : '';
         const trackersCard = `<section><h2>What InsuranceWatcher tracks</h2><p>${esc(HOME_INTRO.about)}</p><ul>${HOME_INTRO.trackers.map(([, n, h, w]) => `<li><a href="${h}"><b>${esc(n)}</b></a>: ${esc(w)}</li>`).join('')}</ul><p>${esc(HOME_INTRO.weekly)} <a href="/week/">All weeks</a> · <a href="${ARTICLES[0].path}">Analysis: ${esc(ARTICLES[0].h1)}</a></p></section>`;
@@ -210,7 +217,7 @@ async function main() {
         const feed = `<ul>${latest.map((a, k) => (k === 3 ? `</ul>${weekCard}<ul>` : k === 8 ? `</ul>${trackersCard}<ul>` : '') + `<li><a href="${esc(a.Link)}" rel="noopener">${esc(a.Title)}</a> <small>${esc(host(a.Link))} · ${fmtDate(a.YearMonthDay)}</small></li>`).join('')}</ul>${latest.length <= 8 ? trackersCard : ''}`;
         page({ urlPath: '/', title: 'Insurance & reinsurance news today · InsuranceWatcher',
             description: "Today's insurance and reinsurance news from every major trade outlet, grouped into top stories, with free trackers for cat losses, M&A, people moves, cyber and the London market.",
-            body: `<h1>Latest re/insurance news</h1><p>${esc(HOME_INTRO.tagline)}</p>${glance}${navHtml}${feed}`,
+            body: `<h1>Latest re/insurance news</h1><p>${esc(HOME_INTRO.tagline)}</p>${today}${analysisCard}${glance}${navHtml}${feed}`,
             jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'InsuranceWatcher', url: SITE },
                 { '@context': 'https://schema.org', '@type': 'Organization', name: 'InsuranceWatcher', url: SITE, logo: `${SITE}/logo512.png` }] });
     } catch (e) { console.warn('prerender home:', e.message); }
