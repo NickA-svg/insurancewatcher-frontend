@@ -17,7 +17,7 @@ const TRIGGER_STYLE = {
     Parametric: { bgcolor: '#e6f4ec', color: '#1d6b40' }, 'Modelled loss': { bgcolor: '#fff4e5', color: '#8a5300' },
 };
 const SECTION_INTRO = {
-    'Parametric payout': 'Parametric covers that paid out', Parametric: 'New parametric programmes and products', Sidecars: 'Sidecars launched and renewed',
+    'Parametric payout': 'Parametric covers that paid out', Parametric: 'New parametric programmes and products', Sidecars: 'Sidecars and investor-backed Lloyd’s reinsurance syndicates, launched and renewed',
     Retro: 'Retrocession market', 'ILS market': 'ILS capital, funds and the cat bond market', 'Renewals & pricing': 'Renewal pricing and terms',
 };
 const SYM = { USD: '$', EUR: '€', GBP: '£', CAD: 'C$', JPY: '¥' };
