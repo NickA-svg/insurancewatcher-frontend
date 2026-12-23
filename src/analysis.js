@@ -7,6 +7,61 @@ const SWISS_RE_2026 = 'https://www.swissre.com/press-release/Global-insured-natu
 
 export const ARTICLES = [
     {
+        date: '2026-12-23',
+        path: '/analysis/securities-class-actions-2026/',
+        title: 'D&O claims frequency: a real long-run rise, and a 2026 jump that is not yet proven · InsuranceWatcher',
+        description: 'About 1 in 21 US-listed companies faced a federal securities class action in 2025. Frequency has risen about 3.8% a year since 2005; the 22% jump in 2026 so far is not yet statistically significant.',
+        h1: 'D&O claims frequency: a real long-run rise, a 2026 jump not yet proven',
+        dek: 'What 21 years of US court records say about how often listed companies are sued by their shareholders, and what they do not say.',
+        sections: [
+            { p: [
+                'Securities class actions are the main source of large claims for directors\' and officers\' (D&O) insurance. When a share price falls after bad news, shareholders may sue the company and its leaders, and D&O cover pays for the defence and any settlement. How often this happens is one of the few parts of the risk that can be measured from public records.',
+                'Our [securities class action tracker](/securities-class-actions/) counts US-listed companies sued each year in federal court, using the [Federal Judicial Center\'s civil case database](https://www.fjc.gov/research/idb), and divides by the number of US-listed companies from the [World Bank](https://data.worldbank.org/indicator/CM.MKT.LDOM.NO?locations=US). In 2025, [182 companies were sued](/securities-class-actions/): 4.66% of the 3,908 listed companies, or about 1 in 21.'] },
+            { h: 'The long-run rise holds up', p: [
+                'Across the 21 years from 2005 to 2025, the share of listed companies sued rose by about [3.8% a year](/securities-class-actions/) (95% confidence interval 1.1% to 6.5%, p = 0.008). That is a statistically significant trend.',
+                'Two things drive it. More companies are sued: an average of 183 a year in 2021 to 2025, against 133 in 2005 to 2009. And there are fewer listed companies to share the risk: an average of 4,330 against 4,891. The number of US-listed companies fell by 24% between 2005 and 2025. So the share sued rose from an average of 2.73% a year to 4.22%.',
+                'A caution on that last comparison. Taken on its own, the gap between those two five-year blocks just misses significance (p = 0.07). The test that does clear the bar is the trend across all 21 years, which uses every data point. The fair summary is a steady upward drift, not a sudden break.'] },
+            { h: 'The recent years are stable', p: [
+                'The record year was 2017, when 360 companies (8.3%) were sued. That peak, and the high years either side of it, came from a short-lived wave of suits over mergers that briefly moved into federal court. It has passed. Since 2021 the share sued has stayed between 3.7% and 4.7%:'],
+              table: {
+                  caption: 'US-listed companies sued in a federal securities class action, by year (source: FJC and World Bank, via our tracker)',
+                  head: ['Year', 'Companies sued', 'Listed companies', 'Share sued'],
+                  rows: [
+                      ['2021', '190', '4,774', '3.98%'],
+                      ['2022', '172', '4,642', '3.71%'],
+                      ['2023', '181', '4,317', '4.19%'],
+                      ['2024', '188', '4,010', '4.69%'],
+                      ['2025', '182', '3,908', '4.66%'],
+                  ],
+              } },
+            { p: [
+                'The tracker\'s test finds [no significant trend over 2021 to 2025](/securities-class-actions/) (p = 0.10). Five years is a short series, so this does not rule out a change; it means the data does not show one yet.'] },
+            { h: '2026: higher so far, but not proven', p: [
+                'Court data runs about a quarter behind. To 30 September 2026, [170 companies had been sued](/securities-class-actions/), against 139 in the same months of 2025. That is 22% more. But the test gives p = 0.078, so the rise is not statistically significant at the 5% level. It is one to watch, not a trend.',
+                'Our tracker projects [about 225 companies sued in 2026](/securities-class-actions/), with a likely range of 211 to 239 (an 80% range). That would be about 5.8% of listed companies. Tested on 2016 to 2025, this method\'s range held in 7 of 10 years, with a median error of 4.4%. For 2027 the outlook is also about 225, but with a much wider range of 168 to 301, as it assumes this year\'s rate simply carries on.'] },
+            { h: 'Size matters more than sector', p: [
+                'The clearest pattern in the data is company size. Over 2019 to 2025, the largest fifth of SEC-reporting companies by public float were sued at [about 6.7 times the rate](/securities-class-actions/) of the smallest fifth (95% confidence interval 4.6 to 9.6 times). Larger companies have more shareholders, bigger price moves in dollar terms and more analyst attention, so this fits what one would expect.'],
+              table: {
+                  caption: 'Share of companies sued a year, by size band (public float), 2019 to 2025',
+                  head: ['Size band', 'Companies sued', 'Company-years', 'Share sued a year'],
+                  rows: [
+                      ['Smallest fifth', '33', '5,699', '0.58%'],
+                      ['2nd', '112', '5,702', '1.96%'],
+                      ['3rd', '160', '5,697', '2.81%'],
+                      ['4th', '170', '5,695', '2.99%'],
+                      ['Largest fifth', '221', '5,716', '3.87%'],
+                  ],
+              } },
+            { p: [
+                'Sector tells a quieter story. Technology (22.6%) and pharma and biotech (19.6%) together made up 42% of the 592 matched cases in 2021 to 2025. Both shares are a little higher than in 2016 to 2020. But after correcting for testing 13 sectors at once, [no sector\'s share changed significantly](/securities-class-actions/). Familiar names in the news do not, on this evidence, mean a shift in where suits land.'] },
+            { h: 'What this means', p: [
+                'For a D&O buyer or underwriter, the useful facts are simple. About 4% to 5% of US-listed companies face a federal securities class action in a typical recent year. The risk has crept up over two decades, partly because fewer, larger companies are listed. Size is the strongest single guide to how likely a suit is. These are patterns that can be priced, and D&O cover exists so that a suit, when it comes, does not fall on a company\'s directors alone.',
+                'This is a measure of frequency only. It says nothing about how much suits cost. There is no public settlement dataset that meets the same standard yet, so severity is left out.'] },
+            { h: 'Method', p: [
+                'Companies sued in US federal securities class actions, from the [Federal Judicial Center Integrated Database](https://www.fjc.gov/research/idb) (nature of suit 850, class-action flag, original or removed cases). Suits against the same company within 12 months count once. Rates divide by [World Bank counts of US-listed companies](https://data.worldbank.org/indicator/CM.MKT.LDOM.NO?locations=US). Sector and public float come from [SEC EDGAR](https://www.sec.gov/search-filings) and cover only matched companies: 65% of cases for sector and 48% for size, as most foreign filers do not report a public float, so size rates are understated and best read as a relative pattern. Trends use quasi-Poisson regression with a t-test; sector shares use two-proportion tests with Holm correction; size uses a Cochran-Armitage trend test. Only findings with p below 0.05 are called trends. Figures as at 23 December 2026, with court data to 30 September 2026; all are on the [securities class action tracker](/securities-class-actions/).'] },
+        ],
+    },
+    {
         date: '2026-12-22',
         path: '/analysis/2026-catastrophe-loss-estimates/',
         title: '2026 catastrophe losses: a $90bn year with no $10bn event, and why first estimates rise · InsuranceWatcher',
@@ -128,7 +183,7 @@ export const ARTICLES = [
 export const ANALYSIS_INDEX = {
     path: '/analysis/',
     title: 'Insurance analysis: original data-led articles from InsuranceWatcher\'s trackers · InsuranceWatcher',
-    description: 'Original articles built from InsuranceWatcher\'s own trackers: catastrophe loss estimates, insurance M&A and people moves, with the method and every source linked.',
+    description: 'Original articles built from InsuranceWatcher\'s own trackers: catastrophe loss estimates, insurance M&A, people moves and D&O claims frequency, with the method and every source linked.',
     h1: 'Analysis',
     sections: [
         { p: ['Articles built from our own trackers. Each one shows its method, and every figure links to its source.'] },
