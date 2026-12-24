@@ -5,6 +5,35 @@ const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=in
 
 export const WEEKS = [
     {
+        date: '2026-12-24',
+        range: '19 – 24 December 2026',
+        path: '/week/2026-12-24/',
+        title: 'The insurance week, 19 – 24 December 2026: investors back AXA and Allianz reinsurance, hail drives US claims · InsuranceWatcher',
+        description: 'AXA and Allianz open investor-backed Lloyd\'s reinsurance syndicates; US property claims up 10.6% in Q3 as hail claims rise 71%; Chubb buys ASSA Seguros for $1.2bn; Farmers sponsors a $525m cat bond.',
+        h1: 'The insurance week: 19 – 24 December 2026',
+        images: ['1-week', '2-capital', '3-claims', '4-deals', '5-also'].map((n) => `/social/2026-12-24/${n}.png`),
+        imageAlt: 'Week in review slides: investor-backed Lloyd\'s reinsurance syndicates for AXA and Allianz, US property claims by peril, Chubb\'s purchase of ASSA Seguros, and other news',
+        sections: [
+            { p: ['A day early for Christmas. New outside capital is moving into big insurers\' own reinsurance, and US claims are coming from hail and wind rather than hurricanes. Four stories, each linked to its source.'] },
+            { h: 'Capital: investors back AXA and Allianz at Lloyd\'s', p: [
+                'AXA is launching [Syndicate 2030 at Lloyd\'s](https://www.reinsurancene.ws/axa-launches-reinsurance-syndicate-2030-at-lloyds/) to reinsure risks from the AXA Group, with Oaktree providing capital under a multi-year commitment and Asta as managing agent. About €1 billion of premiums is expected to be ceded over the agreement. It is due to start underwriting on 1 January 2027, subject to Lloyd\'s approval.',
+                'Allianz is setting up [Syndicate 1891](https://www.reinsurancene.ws/allianz-to-establish-syndicate-1891-at-lloyds/) to write a quota share of Allianz Re\'s third-party reinsurance book, backed by a consortium including GIC, Gallatin Point Capital and Henry Costa Partners through the London Bridge 2 framework. It has Lloyd\'s permission to underwrite from 1 January 2027.',
+                'Last week Zurich and Sixth Street announced a similar structure. Outside capital sharing in insurers\' own books gives them more capacity to grow. Follow sidecars and investor-backed syndicates on the [Reinsurance hub](/reinsurance/).'] },
+            { h: 'Claims: hail and wind, not hurricanes', p: [
+                'Verisk counted about [1.24 million US property claims in the third quarter](https://www.insurancejournal.com/news/national/2026/12/23/896866.htm), up 10.6% on a year earlier and the first year-on-year rise since late 2024, though still 9.5% below the five-year average. Hail claims rose 71% and wind claims 48%, while hurricane claims fell about 69% in a quiet season. Catastrophe claims rose 27.7% and made up 39% of the total.',
+                'The average claim value was $16,540, about 13% lower than a year earlier, but Verisk expects it to rise as more complex claims settle. Illinois passed Texas for the most claims. Follow events and loss estimates on the [Cat Monitor](/cat-monitor/).'] },
+            { h: 'Deals: Chubb pays $1.2bn in Central America', p: [
+                'Chubb is buying [ASSA Seguros for about $1.2 billion in cash](https://www.reinsurancene.ws/chubb-to-acquire-assa-seguros-for-1-2bn/). ASSA writes about $1 billion of gross premiums, with an 11.8% regional market share across Panama, Costa Rica, Nicaragua, Guatemala, Honduras and El Salvador. Closing is expected in 2027, subject to approvals.',
+                'GTCR is taking a [majority stake in insurance software firm Applied Systems](https://www.postonline.co.uk/news/7962027/applied-systems-changes-hands-as-gtcr-secures-majority-stake), with Hellman & Friedman keeping a minority; no price was disclosed. DARAG has [completed its purchase of R&Q Insurance (IOM)](https://www.reinsurancene.ws/darag-finalises-acquisition-of-isle-of-man-based-rq-insurance-business/). Every deal is on the [Insurance M&A tracker](/insurance-m-and-a/).'] },
+            { h: 'Cat bonds: Farmers\' largest yet', p: [
+                'Farmers sponsored [Topanga Re 2026-1, a $525 million cat bond](https://www.reinsurancene.ws/farmers-insurance-secures-525m-multi-year-reinsurance-with-largest-cat-bond/), its largest so far: four years of per-occurrence, indemnity cover for US named storm, earthquake, severe weather and fire. Hamilton added [$300 million through Easton Re 2027-1](https://www.reinsurancene.ws/hamilton-secures-300m-of-reinsurance-with-third-cat-bond/), and Deutsche Rück [€100 million of retro cover for German earthquake risk](https://www.reinsurancene.ws/deutsche-ruck-secures-100m-of-retro-reinsurance-for-german-earthquake-risks/) through Pontgaia Re. Every bond is on the [cat bond tracker](/reinsurance/).'] },
+            { h: 'Also this week', p: [
+                'A breach at reviews and loyalty platform Yotpo reached customers of Ann Summers, IKEA, Liverpool FC, Barnes & Noble and others: the [Yotpo supplier breach](/cyber-monitor/) is on the Cyber Monitor. New analysis: [how often US-listed companies are sued by their shareholders](/analysis/securities-class-actions-2026/).'] },
+            { h: 'Get the week by email', p: [
+                `InsuranceWatcher Weekly sums up the re/insurance week in five minutes, every Sunday: [subscribe free](${NEWSLETTER}). All weeks: [the archive](/week/). Merry Christmas.`] },
+        ],
+    },
+    {
         date: '2026-12-18',
         range: '12 – 18 December 2026',
         path: '/week/2026-12-18/',
