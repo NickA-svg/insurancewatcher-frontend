@@ -47,7 +47,7 @@ export default function AtAGlance({ rail = false }) {
                         transition: 'box-shadow 150ms', '&:hover': { boxShadow: '0 4px 14px rgba(15,31,43,0.10)' },
                         '&:focus-visible': { outline: '2px solid #22b8b1', outlineOffset: 2 },
                     }}>
-                        <Typography sx={{ fontSize: rail ? 20 : { xs: 22, md: 24 }, fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.01em' }}>{x.value}</Typography>
+                        <Typography sx={{ fontSize: /^[$£€\d]|^[A-Z]{3} \d/.test(x.value) ? (rail ? 20 : { xs: 22, md: 24 }) : (rail ? 17 : { xs: 18, md: 19 }), fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.01em' }}>{x.value}</Typography>
                         <Typography variant="body2" sx={{ fontSize: rail ? 12.5 : 13, lineHeight: 1.3 }}>{x.label}</Typography>
                         {x.asof && (
                             <Typography variant="caption" sx={{ fontWeight: 600, color: '#0b6e69' }}>
