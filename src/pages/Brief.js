@@ -3,6 +3,7 @@ import { Alert, Box, Button, Card, CircularProgress, Link, Typography } from '@m
 import { linkProps, navigate, setPageMeta } from '../router';
 import { StoryItem, host } from '../components/TopStories';
 import SubscribeForm from '../components/SubscribeForm';
+import { richLinks } from '../components/TodaySummary';
 import "../assets/app.css"
 
 // The weekday morning brief: what moved since the previous weekday, built from the headlines (clustered into
@@ -56,6 +57,8 @@ export default function Brief({ day }) {
     const i = b ? days.indexOf(b.date) : -1;
     const older = i >= 0 ? days[i + 1] : null;
     const newer = i > 0 ? days[i - 1] : null;
+    const reached = b && b.stories_from && b.stories_from < b.from;   // a quiet window: stories reach back further
+    const standing = (b && b.standing) || [];
     const quiet = b && !b.deals.length && !b.people.length && !b.estimates.length && !b.events.length && !b.cyber.length && !b.large_losses.length;
 
     return (
@@ -67,7 +70,9 @@ export default function Brief({ day }) {
                 </Typography>
                 {b && (
                     <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                        What moved {b.from === b.to ? `on ${shortDate(b.from)}` : `from ${shortDate(b.from)} to ${shortDate(b.to)}`}: {b.headlines.toLocaleString('en-GB')} headlines read, grouped into stories, plus what changed in our trackers. Every item links to its publisher.
+                        What moved {b.from === b.to ? `on ${shortDate(b.from)}` : `from ${shortDate(b.from)} to ${shortDate(b.to)}`}: {reached
+                            ? `a quiet stretch for the trade press (${b.headlines === 0 ? 'no headlines' : `${b.headlines} headline${b.headlines === 1 ? '' : 's'}`}), so the top stories go back to ${shortDate(b.stories_from)}`
+                            : `${b.headlines.toLocaleString('en-GB')} headlines read, grouped into stories`}, plus what changed in our trackers. Every item links to its publisher.
                     </Typography>
                 )}
             </Box>
@@ -80,7 +85,16 @@ export default function Brief({ day }) {
                 <div className="loader-div"><CircularProgress color="secondary" /></div>
             ) : (
                 <>
-                    <Section title="Top stories">
+                    {standing.length > 0 && (
+                        <Section title="Where things stand">
+                            <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25, display: 'grid', gap: 0.75 }}>
+                                {standing.map((it) => <Typography component="li" key={it.key} sx={{ fontSize: 15, lineHeight: 1.55 }}>{richLinks(it.text)}</Typography>)}
+                            </Box>
+                            <Typography variant="caption" color="text.secondary">The seven days to {shortDate(b.date)}, from our trackers.</Typography>
+                        </Section>
+                    )}
+
+                    <Section title={reached ? `Top stories since ${shortDate(b.stories_from)}` : 'Top stories'}>
                         {b.stories.length ? (
                             <Box component="ol" sx={{ m: 0, p: 0 }}>{b.stories.map((s, k) => <StoryItem key={s.link} s={s} rank={k + 1} dense />)}</Box>
                         ) : <Typography color="text.secondary" sx={{ py: 1 }}>No headlines in this window.</Typography>}

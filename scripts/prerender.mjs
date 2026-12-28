@@ -239,7 +239,10 @@ async function main() {
             const deals = b.deals.map((d) => `<li>${esc(d.acquirer)}: ${esc(d.target)}${d.value_label ? ` (${esc(d.value_label)})` : ''} <a href="${esc(d.latest_link)}" rel="noopener">${esc(host(d.latest_link))}</a></li>`).join('');
             const people = b.people.map((p) => `<li>${esc(p.person)}, ${esc(p.company)} <a href="${esc(p.latest_link)}" rel="noopener">${esc(host(p.latest_link))}</a></li>`).join('');
             const cats = b.estimates.map((x) => `<li><a href="/cat-monitor/${esc(x.slug)}/">${esc(x.label)}</a>: ${esc(x.range)} (${esc(x.estimator)})</li>`).join('');
-            return `<h2>Top stories</h2><ol>${stories}</ol>${deals ? `<h2>Deals</h2><ul>${deals}</ul>` : ''}${people ? `<h2>People moves</h2><ul>${people}</ul>` : ''}${cats ? `<h2>Loss estimates</h2><ul>${cats}</ul>` : ''}`;
+            const standing = (b.standing || []).length ? `<h2>Where things stand</h2><ul>${b.standing.map((x) => `<li>${rich(x.text)}</li>`).join('')}</ul>` : '';
+            const reached = b.stories_from && b.stories_from < b.from;
+            const storiesH = reached ? `<h2>Top stories since ${esc(nice(b.stories_from))}</h2><p>A quiet stretch for the trade press, so the stories go back further.</p>` : '<h2>Top stories</h2>';
+            return `${standing}${stories ? `${storiesH}<ol>${stories}</ol>` : ''}${deals ? `<h2>Deals</h2><ul>${deals}</ul>` : ''}${people ? `<h2>People moves</h2><ul>${people}</ul>` : ''}${cats ? `<h2>Loss estimates</h2><ul>${cats}</ul>` : ''}`;
         };
         const nice = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
         for (const [k, d] of days.entries()) {
