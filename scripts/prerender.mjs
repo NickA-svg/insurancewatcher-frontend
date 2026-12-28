@@ -506,8 +506,10 @@ async function main() {
                     more += c.cyber.length ? `<h2>Cyber events</h2><ul>${c.cyber.map((e) => `<li><a href="/cyber-monitor/">${esc(e.label)}</a><small>${esc(e.kind)} · from ${fmtDate(e.start_date)}</small></li>`).join('')}</ul>` : '';
                     more += c.cases.length ? `<h2>Securities lawsuits</h2><ul>${c.cases.map((k) => `<li>${esc(k.company)} (${esc(k.ticker)}): ${k.kind === 'sca' ? 'securities class action filed' : 'shareholder derivative suit'}, first reported ${fmtDate(k.first_seen)}${k.latest_link ? ` · <a href="${esc(k.latest_link)}" rel="noopener">${esc(host(k.latest_link))}</a>` : ''}</li>`).join('')}</ul><p><small>Allegations made in filed lawsuits, not findings.</small></p>` : '';
                 }
-                // buyers with only a few deals make short, list-like pages: reachable from the tracker, kept out of the index
-                const fewDeals = a.total < 5;
+                // buyers with only a few deals make short, list-like pages: reachable from the tracker, kept out of the index,
+                // unless the page also carries 10+ headlines naming the company in the last 12 months (enough of its own
+                // to stand alone; these pages ranked for company-name searches before they were noindexed in Dec 2026)
+                const fewDeals = a.total < 5 && !(c && c.news_count >= 10);
                 page({ urlPath: `/insurance-m-and-a/${b.slug}/`, image: og('buyer', b.slug), title, description, noindex: fewDeals,
                     body: `<p><a href="/insurance-m-and-a/">← Insurance M&amp;A tracker</a></p><h1>${esc(a.acquirer)}: news, deals and acquisitions</h1><p>${a.total} insurance deals by ${esc(a.acquirer)} tracked since ${fmtDate(a.first)}, ${a.last12} in the last 12 months; the latest, ${esc(a.deals[0].target)}, was reported on ${fmtDate(a.latest)}. Mostly: ${segs}.</p><h2>Deals by year</h2><table><tr><th>Year</th><th>Deals</th></tr>${yrs}</table><h2>Deals</h2><ul>${a.deals.map((d) => dealLi(d, false)).join('')}</ul>${more}<p><small>Built from the headlines InsuranceWatcher collects; counts reflect the sources read, which have grown over time.</small></p>`,
                     jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${a.acquirer}: news, deals and acquisitions`, url: `${SITE}/insurance-m-and-a/${b.slug}/`,
