@@ -7,6 +7,50 @@ const SWISS_RE_2026 = 'https://www.swissre.com/press-release/Global-insured-natu
 
 export const ARTICLES = [
     {
+        date: '2026-12-30',
+        path: '/analysis/us-offshore-energy-safety-2007-2025/',
+        title: 'US offshore safety: the severe end has improved, while small fires and gas releases are rising · InsuranceWatcher',
+        description: 'Per barrel produced, US offshore explosions, spills, collisions and deaths fell significantly from 2007 to 2025. Reported fires and gas releases have risen since 2018. What 19 years of BSEE data show.',
+        h1: 'US offshore safety: fewer severe incidents, more small ones',
+        dek: 'What 19 years of federal incident records say about the US offshore oil industry, measured against how much oil it produced.',
+        sections: [
+            { p: [
+                'Offshore energy is a classic insurance risk: a few rare, very large losses and many small ones. The US regulator, the Bureau of Safety and Environmental Enforcement (BSEE), publishes [yearly counts of offshore incidents](https://www.bsee.gov/stats-facts/offshore-incident-statistics). Our [Energy Monitor](/energy-monitor/) sets those counts against federal offshore Gulf crude output from the [EIA](https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=MCRFP3FM2&f=A), so that a busier year is not mistaken for a riskier one.',
+                'Output grew a lot over the period. It rose from [1.28 million barrels a day in 2007 to 1.94 million in 2025](/energy-monitor/), up 52%. Raw counts would mislead, so this article uses rates: incidents per million barrels a day of output.'] },
+            { h: 'The severe end has improved', p: [
+                'Across all 19 years from 2007 to 2025, four measures fell significantly per barrel produced, on the tracker\'s own test. [Spills of one barrel or more](/energy-monitor/) fell by about 12.6% a year (95% confidence interval 9.4% to 15.8%). Collisions between vessels and fixed platforms fell by about 8.8% a year (5.4% to 12.0%). Deaths fell by about 11.7% a year (3.1% to 19.5%). Explosions fell by about 7.5% a year (2.0% to 12.8%).',
+                'Loss of well control, the blowout risk, also fell, by about 7.8% a year. But after correcting for testing seven measures at once, that result is not significant (adjusted p = 0.07). It points the same way; it is not proven.',
+                'The table compares the first five years on record with the last five. It is a simple before-and-after view; the trend figures come from the test across every year.'],
+              table: {
+                  caption: 'US offshore incidents per million barrels a day of output, 2007 to 2011 against 2021 to 2025 (source: BSEE and EIA, via our Energy Monitor)',
+                  head: ['Measure', '2007 to 2011', '2021 to 2025', 'Change', 'Trend since 2007'],
+                  rows: [
+                      ['Deaths', '4.4', '0.4', '-90%', '-11.7% a year (significant)'],
+                      ['Spills (1 barrel or more)', '33.8', '7.2', '-79%', '-12.6% a year (significant)'],
+                      ['Collisions', '13.5', '4.2', '-69%', '-8.8% a year (significant)'],
+                      ['Explosions', '2.6', '1.0', '-62%', '-7.5% a year (significant)'],
+                      ['Loss of well control', '2.9', '1.6', '-47%', '-7.8% a year (not significant)'],
+                      ['Fires', '94.0', '81.3', '-14%', '-1.8% a year (not significant)'],
+                      ['Gas releases', '15.7', '49.7', '+216%', '+12.1% a year (significant)'],
+                  ],
+              } },
+            { p: [
+                'The counts behind the most serious measures are now small. In the five years to 2025 BSEE recorded [9 explosions and 4 deaths](https://www.bsee.gov/stats-facts/offshore-incident-statistics), against 18 explosions and 30 deaths in 2007 to 2011, while output was higher. The earlier block includes 2010, the year of the Deepwater Horizon blowout, when BSEE counted 12 deaths. That year alone does not explain the trend: the test uses all 19 years and allows for years that swing more than chance would give.'] },
+            { h: 'Small fires and gas releases are rising', p: [
+                'The picture is different at the small end. Over the calendar years 2018 to 2025, [reported fires rose by about 12.5% a year](/energy-monitor/) per barrel produced (95% confidence interval 8.6% to 16.4%). The count went from 77 in 2018 to 182 in 2025. Gas releases rose faster, by about 25.2% a year (9.1% to 43.7%), from 19 to 121. Both results stay significant after correcting for testing seven measures.',
+                'Over the full 19 years, fires show no significant trend: rates were high in the late 2000s, fell to a low around 2017 and 2018, and have climbed back since. Gas releases show a significant long-run rise of about 12.1% a year.',
+                'These are mostly minor events. A gas release is often a near-miss: gas escapes but does not ignite. Some of the rise may come from better detection and reporting, which is itself a sign of a stronger safety culture. The data cannot separate a real rise from fuller reporting.'] },
+            { h: 'What this means for insurance', p: [
+                'For offshore energy insurers, the useful reading is that the events that drive the largest claims, such as explosions, blowouts and deaths, have become rarer per barrel. That is good news for the resilience of the industry and for the capacity insurers can offer it.',
+                'The rise in small fires and gas releases matters more for the frequent, low-cost end of the book: losses within deductibles and attritional claims. It is also a reminder that near-misses are where the next serious loss is usually prevented, so they are worth watching even when nobody is hurt.',
+                'Outside the US data, our Energy Monitor also finds no change in how often energy losses are reported in the press: [25 loss events in the last 12 months against 28 in the 12 before](/energy-monitor/), a difference that is not statistically significant (p = 0.45) once the volume of energy news is allowed for.'] },
+            { h: 'Caveats', p: [
+                'These are counts of incidents, not of insured losses or their cost. BSEE counts cover the US outer continental shelf, and output is the EIA\'s federal offshore Gulf crude series, so oil only, not gas, and not every offshore area. BSEE reported by fiscal year to 2017 and by calendar year from 2018. The long-run test mixes the two; the test from 2018 uses calendar years only. Changes in what operators report, and how, can move the counts.'] },
+            { h: 'Method', p: [
+                'Incident counts are from [BSEE offshore incident statistics](https://www.bsee.gov/stats-facts/offshore-incident-statistics), retrieved 24 December 2026, for 2007 to 2025. Output is [EIA annual federal offshore Gulf crude production](https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=MCRFP3FM2&f=A). Rates are incidents per million barrels a day of output. Trends use quasi-Poisson regression with output as the exposure, so years that vary more than chance widen the interval. Each of the seven measures is tested over all years and over calendar years from 2018, with Holm correction within each set. Only results with adjusted p below 0.05 are called trends. The five-year comparison is descriptive and was computed from the same yearly figures. The press loss-event comparison is a rate ratio allowing for the volume of energy news. Figures as at 30 December 2026; all are on the [Energy Monitor](/energy-monitor/).'] },
+        ],
+    },
+    {
         date: '2026-12-23',
         path: '/analysis/securities-class-actions-2026/',
         title: 'D&O claims frequency: a real long-run rise, and a 2026 jump that is not yet proven · InsuranceWatcher',
@@ -183,7 +227,7 @@ export const ARTICLES = [
 export const ANALYSIS_INDEX = {
     path: '/analysis/',
     title: 'Insurance analysis: original data-led articles from InsuranceWatcher\'s trackers · InsuranceWatcher',
-    description: 'Original articles built from InsuranceWatcher\'s own trackers: catastrophe loss estimates, insurance M&A, people moves and D&O claims frequency, with the method and every source linked.',
+    description: 'Original articles built from InsuranceWatcher\'s own trackers: catastrophe loss estimates, insurance M&A, people moves, D&O claims frequency and US offshore energy safety, with the method and every source linked.',
     h1: 'Analysis',
     sections: [
         { p: ['Articles built from our own trackers. Each one shows its method, and every figure links to its source.'] },
