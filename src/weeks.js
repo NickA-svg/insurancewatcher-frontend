@@ -5,6 +5,37 @@ const NEWSLETTER = 'https://insurancewatcher.beehiiv.com/subscribe?utm_source=in
 
 export const WEEKS = [
     {
+        date: '2026-12-31',
+        range: '25 – 31 December 2026',
+        path: '/week/2026-12-31/',
+        title: 'The insurance week, 25 – 31 December 2026: holiday cyber attacks, Cuba war risk, mass-tort settlements · InsuranceWatcher',
+        description: '20 named cyber incidents in a week, led by the theft of Google\'s Gemini code; US strikes on Cuba and Caribbean war risk; J&J\'s $5.5bn talc deal and Reckitt\'s $425m formula settlement; a nor\'easter.',
+        h1: 'The insurance week: 25 – 31 December 2026',
+        images: ['1-week', '2-cyber', '3-caribbean', '4-liability', '5-also'].map((n) => `/social/2026-12-31/${n}.png`),
+        imageAlt: 'Week in review slides: 20 named cyber incidents including the Google Gemini code theft, US strikes on Cuba and Caribbean war risk, three mass-tort settlements, and other news',
+        sections: [
+            { p: ['A quiet week for deals, a busy one for cyber, weather and the courts. Four stories, each linked to its source.'] },
+            { h: 'Cyber: 20 named incidents over Christmas', p: [
+                'Our [Cyber Monitor](/cyber-monitor/) logged 20 named cyber incidents that began between 25 and 31 December: 8 attacks and 12 data breaches, against 12 the week before. Holiday weeks are often busy for attackers, but one week is not a trend.',
+                'The most covered was at Google. A hacker [stole copies of code for Gemini AI models](https://www.insurancejournal.com/news/national/2026/12/30/897497.htm) from a cloud-testing environment, using a compromised employee credential. Google found the breach over Christmas and blocked access. It says it has seen no tampering with its models and no access to customer or training data, and the FBI is coordinating the investigation.',
+                'Other named incidents included Vodafone UK, Maybank Singapore, Wyoming\'s state government servers, Samsung, Electrolux, Coinbase and Rogers. Cyber cover pays for incident response, restoring systems and notifying customers. Every event is on the [Cyber Monitor](/cyber-monitor/).'] },
+            { h: 'War risk: US strikes on Cuba', p: [
+                'After US military strikes on Cuba on 28 December, Morningstar DBRS [flagged the risk of wider disruption across the Caribbean](https://www.reinsurancene.ws/cuba-strikes-could-trigger-wider-insurance-market-disruption-across-caribbean-caribbean-morningstar-dbrs/). It expects higher war-risk premiums and cover changes for marine and aviation. A long conflict could also reach political violence, trade credit, travel and cyber. It expects direct exposure to Cuba to be negligible and the immediate hit to insurers\' earnings and capital to be immaterial.',
+                'The FAA [extended its ban on US airlines using Cuban airspace](https://www.insurancejournal.com/news/national/2026/12/29/897320.htm). American Airlines cancelled its Cuba flights through 1 January, and EASA told European airlines to avoid Cuban airspace until 4 January. Follow war-risk incidents on the [Marine War Monitor](/marine-monitor/).'] },
+            { h: 'Casualty: big settlements move toward closure', p: [
+                'Johnson & Johnson is [moving ahead with its $5.5 billion talc settlement](https://www.insurancejournal.com/news/national/2026/12/29/897358.htm), expected to cover about 70,000 people. The first $3 billion is due in the first quarter of 2027, and the deal covers existing claims only. J&J denies its talc caused cancer.',
+                'Reckitt will pay [up to $425 million to settle more than 15,000 US claims](https://www.insurancejournal.com/news/national/2026/12/30/897515.htm) over its Mead Johnson preterm infant formula: about 10,600 filed claims, about 80% of those filed in the US, and about 4,400 unfiled ones. Reckitt denies the allegations and expects to pay in 2027 and 2028.',
+                'Bayer\'s $7.25 billion Roundup settlement, approved by a Missouri judge on 20 November, now [faces appeals from two groups of claimants](https://www.insurancejournal.com/news/national/2026/12/28/897059.htm).'] },
+            { h: 'Weather: a nor\'easter and California floods', p: [
+                'A nor\'easter [left more than 650,000 homes and businesses without power](https://www.insurancejournal.com/news/east/2026/12/29/897298.htm), mostly in Virginia, West Virginia, Maine and Massachusetts, with gusts above 75 mph and more than two feet of snow in parts of the central Appalachians.',
+                'In California, an atmospheric river boosted by El Niño [brought flood warnings across the state](https://www.insurancejournal.com/news/west/2026/12/30/897532.htm), including near the Los Angeles burn scars from the 2025 fires, with blizzards in the Sierra Nevada. Follow events on the [Cat Monitor](/cat-monitor/).'] },
+            { h: 'Also this week', p: [
+                'Pelagos sponsored [Herbie Re 2027-1, a $100 million cat bond](https://www.reinsurancene.ws/pelagos-secures-five-year-annual-aggregate-retro-protection-with-100m-cat-bond/) giving five years of annual aggregate retro cover for US named storm and North American earthquake, bringing our [cat bond tracker](/reinsurance/) to 30 deals in 2026. Chubb named [Zachary Korman chairman of global cyber insurance and underwriting officer for AI liability](https://www.reinsurancene.ws/chubb-appoints-zachary-korman-as-vp-chairman-of-global-cyber-insurance-and-underwriting-officer-for-ai-liability/) from 4 January. New analysis: [US offshore safety, 2007 to 2025](/analysis/us-offshore-energy-safety-2007-2025/).'] },
+            { h: 'Get the week by email', p: [
+                `InsuranceWatcher Weekly sums up the re/insurance week in five minutes, every Sunday: [subscribe free](${NEWSLETTER}). All weeks: [the archive](/week/). Happy new year.`] },
+        ],
+    },
+    {
         date: '2026-12-24',
         range: '19 – 24 December 2026',
         path: '/week/2026-12-24/',
